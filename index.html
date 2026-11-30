@@ -535,8 +535,8 @@ const SUGESTOES=[
   ['Sobremesas',['Pudim de leite','Doce de leite','Goiabada com queijo','Mousse de maracujá','Salada de frutas','Gelatina','Brigadeiro','Bolo de chocolate','Pavê']],
   ['Bebidas',['Refrigerante lata','Refrigerante 600 ml','Suco natural','Suco de polpa','Água mineral','Água com gás','Chá gelado']],
   ['Açaí e acompanhamentos',['Granola','Leite condensado','Leite em pó','Banana','Morango','Paçoca','Amendoim','Mel','Tapioca']]];
-const VIEWS=[['caixa','Caixa'],['cardapio','Cardápio do dia'],['produtos','Produtos'],['financeiro','Financeiro'],['saidas','Saídas'],['clientes','Clientes e pontos'],['usuarios','Usuários'],['balancas','Balanças'],['whatsapp','WhatsApp e n8n'],['atend','Atendimento com IA'],['negocio','Configurações do negócio']];
-const SO_ADMIN=['produtos','financeiro','saidas','usuarios','balancas','whatsapp','atend','negocio'];
+const VIEWS=[['caixa','Caixa'],['cardapio','Cardápio do dia'],['produtos','Produtos'],['financeiro','Financeiro'],['saidas','Saídas'],['clientes','Clientes e pontos'],['lembretes','Lembretes'],['usuarios','Usuários'],['balancas','Balanças'],['whatsapp','WhatsApp e n8n'],['atend','Atendimento com IA'],['negocio','Configurações do negócio']];
+const SO_ADMIN=['lembretes','produtos','financeiro','saidas','usuarios','balancas','whatsapp','atend','negocio'];
 
 const S={
   view:'caixa',logged:false,auth:'carregando',authTab:'entrar',authMsg:'',perfil:null,perfis:null,recuperando:false,
@@ -670,7 +670,8 @@ function modalHtml(fa){
   if(S.modal==='cliEdit'&&S.cliEd){const c=S.clientes.find(x=>x.id===S.cliEd);if(!c)return '';return `<div class="panel" style="width:min(480px,100%)"><h1>Editar cliente</h1>
     <div class="form compacta"><div><label for="ce-nome">Nome</label><input type="text" id="ce-nome" maxlength="60" value="${esc(c.nome)}"></div>
       <div><label for="ce-emp">Empresa (opcional)</label><input type="text" id="ce-emp" maxlength="60" value="${esc(c.empresa)}"></div>
-      <div><label for="ce-fone">Telefone / WhatsApp</label><input type="text" id="ce-fone" inputmode="tel" value="${esc(c.fone)}"></div></div>
+      <div><label for="ce-fone">Telefone / WhatsApp</label><input type="text" id="ce-fone" inputmode="tel" value="${esc(c.fone)}"></div>
+      <div><label for="ce-dia">Dia de pagamento do fiado</label><select id="ce-dia"><option value="">Sem dia combinado</option>${Array.from({length:31},(_,i)=>i+1).map(d=>`<option value="${d}" ${c.diaPag===d?'selected':''}>Todo dia ${d}</option>`).join('')}</select></div></div>
     <div class="row"><button class="btn line" data-a="cancelar">Cancelar</button><button class="btn" data-a="cliEditSalvar">Salvar</button></div></div>`}
   if(S.modal==='credito'&&S.cred){const c=S.clientes.find(x=>x.id===S.cred.id);if(!c)return '';const k=S.cred,ex=k.extrato;
     return `<div class="panel" style="width:min(560px,100%)"><h1>Crédito de ${esc(c.nome)}</h1>
@@ -696,6 +697,13 @@ function modalHtml(fa){
     <div><label for="av-obs">Observação (opcional)</label><input type="text" id="av-obs" maxlength="120" placeholder="Ex.: complemento da venda nº 123, faltou no cartão"></div>
     <div class="note">Entra com a etiqueta <b>Valor avulso</b> e aparece no Financeiro, no PDF, no recibo e no resumo da Joana. Não recebe desconto.</div>
     <div class="row"><button class="btn line" data-a="cancelar">Voltar</button><button class="btn" data-a="avAdd">Adicionar à venda</button></div></div>`;
+  if(S.modal==='diaPag'&&S.dpCli){const c=S.clientes.find(x=>x.id===S.dpCli);if(!c)return '';
+    return `<div class="panel" style="width:min(460px,100%)"><h1>Primeiro fiado de ${esc(c.nome.split(' ')[0])}</h1>
+    <p style="margin:0">Qual é o dia combinado para ${esc(c.nome.split(' ')[0])} acertar a conta todo mês? No dia, o senhor recebe um lembrete no WhatsApp.</p>
+    <div class="row">${[5,10,15,20,25,30].map(d=>`<button class="chip ${S.dpDia===d?'on':''}" data-a="dpEscolher" data-d="${d}">Dia ${d}</button>`).join('')}</div>
+    <div><label for="dp-dia">Dia do mês (1 a 31)</label><input type="text" id="dp-dia" inputmode="numeric" maxlength="2" placeholder="Ex.: 10" value="${S.dpDia||''}"></div>
+    <div class="note">Dia 29, 30 ou 31 vira o último dia nos meses mais curtos. Dá para mudar depois em Lembretes ou em Editar cliente.</div>
+    <div class="row"><button class="btn line" data-a="dpPular">Agora não</button><button class="btn" data-a="dpSalvar">Salvar e continuar</button></div></div>`}
   if(S.modal==='cadCli')return `<div class="panel" style="width:min(480px,100%)"><h1>Cadastrar cliente</h1>
     <div class="form compacta"><div><label for="cc-nome">Nome</label><input type="text" id="cc-nome" maxlength="60" autocomplete="off"></div>
       <div><label for="cc-emp">Empresa (opcional)</label><input type="text" id="cc-emp" maxlength="60" autocomplete="off"></div>
@@ -911,7 +919,7 @@ async function exportPdf(){
   const blob=doc.output('blob'),nome='relatorio-'+S.periodo+'-'+S.refData+'.pdf';
   try{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=nome;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);toast('PDF gerado: '+nome)}catch(_){toast('Não foi possível baixar o PDF neste navegador.')}
 }
-const ICO={atend:'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',negocio:'M4 10l2-5h12l2 5M5 10v9h14v-9M4 10h16M10 19v-5h4v5',menu:'M4 7h16M4 12h16M4 17h16',caixa:'M4 8h16v11H4zM8 8V5h8v3M8 13h8M8 16h4',cardapio:'M6 4h12v16H6zM9 8h6M9 12h6M9 16h3',produtos:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',financeiro:'M5 20V11M11 20V5M17 20v-6M3 20h18',clientes:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c0-3.5 3.6-6 8-6s8 2.5 8 6',usuarios:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',balancas:'M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a2.5 2.5 0 005 0zM19 8l-2.5 6a2.5 2.5 0 005 0z',whatsapp:'M4 20l1.4-4.2A8 8 0 1112 20a8 8 0 01-3.6-.9z',saidas:'M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2'};
+const ICO={lembretes:'M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0',atend:'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',negocio:'M4 10l2-5h12l2 5M5 10v9h14v-9M4 10h16M10 19v-5h4v5',menu:'M4 7h16M4 12h16M4 17h16',caixa:'M4 8h16v11H4zM8 8V5h8v3M8 13h8M8 16h4',cardapio:'M6 4h12v16H6zM9 8h6M9 12h6M9 16h3',produtos:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',financeiro:'M5 20V11M11 20V5M17 20v-6M3 20h18',clientes:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c0-3.5 3.6-6 8-6s8 2.5 8 6',usuarios:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',balancas:'M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a2.5 2.5 0 005 0zM19 8l-2.5 6a2.5 2.5 0 005 0z',whatsapp:'M4 20l1.4-4.2A8 8 0 1112 20a8 8 0 01-3.6-.9z',saidas:'M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2'};
 const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
 const isAdmin=()=>S.user.perfil==='Administrador';
 
@@ -998,6 +1006,44 @@ function vNegocio(){const n=S.neg,contato=[n.end?'📍 '+n.end:'',n.foneBonito?'
     <div><b>Como o cliente recebe</b><div class="bubble bot" id="fav-previa" style="white-space:pre-wrap;margin-top:6px">${esc(favPrevia(S.fav.texto))}</div></div>
     <div><button class="btn" data-a="favSalvar">Salvar aviso</button></div></section>
   <section class="panel"><h2>Como fica o recibo</h2><div class="bubble bot" id="ng-previa" style="white-space:pre-wrap">${esc(previa)}</div></section>`}
+/* ---------- Lembretes de pagamento e cobrança ---------- */
+const COB_PADRAO='Olá, {nome}! Tudo bem? 😊\n\nPassando com carinho para lembrar da sua conta aqui no *{restaurante}*. O valor em aberto é de *{total}*.\n\nVocê pode acertar quando passar por aqui, ou responder esta mensagem que a gente combina a melhor forma.\n\nSe já tiver acertado, por favor desconsidere. Muito obrigado pela confiança e pela preferência! 🙏';
+async function carregarLembretes(){if(!sb||!isAdmin())return;const r=await q(sb.rpc('lembretes_painel'),'Lembretes');
+  if(r&&r!==true){const sujo=S.lemb&&S.lemb.sujo;S.lemb=Object.assign({},r,{sujo:false});if(sujo&&S.lembEd)S.lemb.config=Object.assign({},r.config,S.lembEd)}
+  else if(!S.lemb)S.lemb={erro:true,config:{ativo:true,hora:'10:00',texto:COB_PADRAO},clientes:[],enviados:[]};if(S.view==='lembretes')render()}
+function cobPrevia(t){const n=S.neg,ct=[n.end?'📍 '+n.end:'',n.foneBonito?'📞 '+n.foneBonito:''].filter(Boolean).join('\n');
+  return (t||'').replace(/\{nome\}/g,'Maria').replace(/\{restaurante\}/g,nomeNeg()).replace(/\{total\}/g,'R$ 86,40').replace(/\{dia\}/g,'10').replace(/\{contato\}/g,ct).trim()}
+function vLembretes(){const L=S.lemb;if(!L)return `<div class="head"><div><h1>Lembretes</h1><p>Carregando…</p></div></div>`;
+  const cf=L.config||{},hoje=L.hoje,dd=d=>d?new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}):'—';
+  const cl=(L.clientes||[]).slice().sort((a,b)=>(b.aberto>0)-(a.aberto>0)||String(a.proximo||'9').localeCompare(String(b.proximo||'9'))||a.nome.localeCompare(b.nome,'pt'));
+  const hojeL=cl.filter(c=>c.proximo===hoje&&c.aberto>0),semDia=cl.filter(c=>!c.dia&&c.aberto>0).length,admins=((S.n8n&&S.n8n.admins)||[]).filter(a=>a.ativo).length;
+  const diaSel=c=>`<select data-c="lbDia" data-id="${c.id}" aria-label="Dia de pagamento de ${esc(c.nome)}" style="min-height:40px;width:auto"><option value="">Sem dia</option>${Array.from({length:31},(_,i)=>i+1).map(d=>`<option value="${d}" ${c.dia===d?'selected':''}>Dia ${d}</option>`).join('')}</select>`;
+  return `<div class="head"><div><h1>Lembretes</h1><p>No dia combinado, o senhor recebe no WhatsApp quem deve pagar. O cliente só recebe mensagem quando alguém toca em <b>Enviar cobrança</b>.</p></div>
+    ${hojeL.length?`<span class="pill warn">Hoje: ${hojeL.length} ${hojeL.length>1?'pagamentos combinados':'pagamento combinado'}</span>`:'<span class="pill ok">Nenhum pagamento combinado para hoje</span>'}</div>
+  ${L.erro?'<div class="note">Não consegui ler os lembretes. Confira se o arquivo 032 foi rodado no Supabase.</div>':''}
+  <section class="panel"><h2>Lembrete para mim</h2>
+    <div class="form compacta"><label class="sw" for="lb-on">Avisar os administradores no dia do pagamento <input type="checkbox" id="lb-on" data-lb="ativo" ${cf.ativo!==false?'checked':''}></label>
+      <div><label for="lb-hora">Horário do aviso</label><input type="time" id="lb-hora" class="field" data-lb="hora" value="${esc(cf.hora||'10:00')}"></div></div>
+    <div class="note">Todo dia, a partir desse horário, quem está em <b>WhatsApp e n8n → Quem pode perguntar</b> recebe a lista de clientes com pagamento combinado para o dia e o valor em aberto. Quem não deve nada não aparece.</div></section>
+  <section class="panel"><div class="head"><h2>Mensagem de cobrança</h2><button class="chip sm" data-a="lbPadrao">Voltar ao texto padrão</button></div>
+    <p style="margin:0">É o que o cliente recebe quando o senhor toca em <b>Enviar cobrança</b>.</p>
+    <div><label for="lb-txt">Texto</label><textarea id="lb-txt" data-lb="texto" rows="8" maxlength="1000" style="width:100%;font:inherit;line-height:1.45;padding:12px 14px;border:1px solid var(--line);border-radius:12px">${esc(cf.texto||COB_PADRAO)}</textarea></div>
+    <div class="row">${['nome','restaurante','total','dia','contato'].map(k=>`<button class="chip sm" data-a="lbMarc" data-k="${k}">{${k}}</button>`).join('')}</div>
+    <div class="note">{nome}: primeiro nome do cliente · {total}: o que está em aberto na conta · {dia}: dia combinado · {contato}: endereço e telefone do restaurante.</div>
+    <div><b>Como o cliente recebe</b><div class="bubble bot" id="lb-previa" style="white-space:pre-wrap;margin-top:6px">${esc(cobPrevia(cf.texto||COB_PADRAO))}</div></div>
+    <div><button class="btn" data-a="lbSalvar">${L.sujo?'Salvar (há alterações)':'Salvar'}</button></div></section>
+  <section class="panel"><div class="head"><h2>Pagamentos combinados</h2><button class="chip sm" data-a="lbRecarregar">Atualizar</button></div>
+    ${semDia?`<div class="note">${semDia} ${semDia>1?'clientes têm':'cliente tem'} fiado em aberto sem dia combinado. Escolha o dia na coluna "Dia".</div>`:''}
+    <div class="tw"><table><thead><tr><th>Cliente</th><th>Dia</th><th>Próximo</th><th class="n">Em aberto</th><th>Última cobrança</th><th></th></tr></thead><tbody>
+      ${cl.map(c=>`<tr ${c.proximo===hoje&&c.aberto>0?'class="comdesc"':''}><td><b>${esc(c.nome)}</b>${c.telefone?'':'<br><small>sem WhatsApp</small>'}</td><td>${diaSel(c)}</td>
+        <td>${c.proximo===hoje?'<span class="pill warn">Hoje</span>':dd(c.proximo)}</td><td class="n"><b>${c.aberto?brl(c.aberto):'—'}</b></td>
+        <td>${c.ultima_cobranca?new Date(c.ultima_cobranca).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—'}</td>
+        <td><button class="chip sm ${S.cbConf===c.id?'perigo':''}" data-a="cbEnviar" data-id="${c.id}" ${c.aberto>0&&c.telefone?'':'disabled'}>${S.cbConf===c.id?'Toque de novo para enviar':'💬 Enviar cobrança'}</button></td></tr>`).join('')
+      ||'<tr><td colspan="6">Nenhum cliente com fiado ou dia de pagamento ainda. O dia é pedido no primeiro fiado do mês de cada cliente.</td></tr>'}
+    </tbody></table></div></section>
+  <section class="panel"><h2>Cobranças enviadas</h2><div class="tw"><table><thead><tr><th>Quando</th><th>Cliente</th><th class="n">Valor</th><th>Quem enviou</th></tr></thead><tbody>
+    ${(L.enviados||[]).map(x=>`<tr><td>${new Date(x.quando).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(x.nome)}</td><td class="n">${brl(x.total)}</td><td>${esc(x.por||'')}</td></tr>`).join('')||'<tr><td colspan="4">Nenhuma cobrança enviada ainda.</td></tr>'}
+  </tbody></table></div></section>`}
 /* ---------- Suspensão no programa de pontos ---------- */
 function susPainel(){if(!isAdmin())return '';const U=S.susp,R=S.regras,nS=S.clientes.filter(c=>c.susp).length,ab=S.clientes.filter(c=>!c.susp&&c.p30<R.minGrupo).length;
   const marc=['nome','restaurante','pontos','valor_volta','minimo'].map(k=>`<code>{${k}}</code>`).join(' ');
@@ -1159,7 +1205,7 @@ function fiadosClientes(){const pd=pendurados(),L=(S.fiadosCli||[]).filter(x=>!x
     ${S.fiadosCli===undefined?'<p>Carregando…</p>':grupos.length?`<div class="fcl">${grupos.map(x=>{const ab=S.fcAberto===(x.id||x.nome);return `<div class="fcli ${ab?'on':''}">
       <button class="fcab" data-a="fcAbrir" data-id="${esc(x.id||x.nome)}" aria-expanded="${ab}"><b>${esc(x.nome)}</b><span>${x.itens.length} ${x.itens.length>1?'compras':'compra'}</span><strong>${brl(x.v)}</strong></button>
       ${ab?`<div class="tw"><table><thead><tr><th>Dia</th><th>Venda</th><th>Itens</th><th class="n">Valor</th></tr></thead><tbody>${x.itens.slice().sort((a,b)=>new Date(a.criado_em)-new Date(b.criado_em)).map(i=>`<tr><td>${new Date(i.criado_em).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})} ${hhmm(new Date(i.criado_em))}</td><td>#${i.numero}</td><td>${esc(i.itens||'')}</td><td class="n">${brl(Number(i.valor))}</td></tr>`).join('')}</tbody></table></div>
-        <div class="fcfecha"><b>Fechar conta de ${brl(x.v)}</b><span>Como ${esc(x.nome.split(' ')[0])} pagou?</span><div class="row">${['pix','dinheiro','debito','credito','vale'].map(f=>`<button class="chip ${S.fcConf===(x.id+f)?'perigo':''}" data-a="fcFechar" data-id="${x.id}" data-f="${f}">${S.fcConf===(x.id+f)?'Confirmar: '+FORMAS[f]:FORMAS[f]}</button>`).join('')}</div></div>`:''}</div>`}).join('')}</div>`:'<p style="margin:0">Nenhum cliente com fiado em conta.</p>'}
+        ${isAdmin()&&x.id?`<div class="fcfecha"><b>Cobrar ${esc(x.nome.split(' ')[0])}</b><span>${(S.clientes.find(c=>c.id===x.id)||{}).diaPag?'Pagamento combinado: todo dia '+S.clientes.find(c=>c.id===x.id).diaPag+'.':'Sem dia de pagamento combinado.'} A mensagem de cobrança se edita em Lembretes.</span><div class="row"><button class="chip ${S.cbConf===x.id?'perigo':''}" data-a="cbEnviar" data-id="${x.id}" ${x.fone?'':'disabled'}>${S.cbConf===x.id?'Toque de novo para enviar':'💬 Enviar cobrança'}</button></div></div>`:''}<div class="fcfecha"><b>Fechar conta de ${brl(x.v)}</b><span>Como ${esc(x.nome.split(' ')[0])} pagou?</span><div class="row">${['pix','dinheiro','debito','credito','vale'].map(f=>`<button class="chip ${S.fcConf===(x.id+f)?'perigo':''}" data-a="fcFechar" data-id="${x.id}" data-f="${f}">${S.fcConf===(x.id+f)?'Confirmar: '+FORMAS[f]:FORMAS[f]}</button>`).join('')}</div></div>`:''}</div>`}).join('')}</div>`:'<p style="margin:0">Nenhum cliente com fiado em conta.</p>'}
   </section>`}
 const cliOps=sel=>S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.nome)}${c.empresa?' · '+esc(c.empresa):''} · ${esc(c.fone)}</option>`).join('');
 function favPrevia(t){const n=S.neg,d=new Date(),ct=[n.end?'📍 '+n.end:'',n.foneBonito?'📞 '+n.foneBonito:''].filter(Boolean).join('\n');
@@ -1467,7 +1513,7 @@ async function carregarBase(){
       return{id:x.id,nome:x.nome,grupo:x.grupo,marca:x.marca,conexao:x.conexao,baud:String(x.baud),precoKg:x.preco_kg_centavos,bruto:a?a.bruto:0,tara:0,conectada:a?a.conectada:true,taras:ts}})}
   if(Array.isArray(pr))S.produtos=pr.map(x=>({id:x.id,nome:x.nome,preco:x.preco_centavos,cat:x.categoria,destaque:x.destaque,imagem:x.imagem||''}));
   if(cf&&cf!==true){S.regras={base:cf.base_pontos,pontosResgate:cf.pontos_resgate,valorResgate:cf.valor_resgate_centavos,minGrupo:cf.min_pontos_grupo,cada:cf.pontos_cada_centavos||100,kg:cf.pontos_kg!==false,pf:cf.pontos_pf!==false};S.fundo=cf.fundo_troco_centavos;S.nomeRest=cf.nome_restaurante||'Restaurante';negAplicar({nome:S.nomeRest,fone:cf.telefone_restaurante||'',end:cf.endereco_restaurante||'',rodape:cf.rodape_recibo===undefined?'Obrigado pela preferência! 😊':cf.rodape_recibo||''});S.fav={ativo:cf.fiado_aviso_ativo!==false,texto:cf.fiado_aviso_texto||'Olá, {nome}! 😊\n\nPassando para avisar que uma compra no *{restaurante}* no valor de *{valor}* foi adicionada à sua conta em {data}, às {hora}.\n\nQualquer dúvida, é só chamar. Obrigado pela preferência!'};S.maq=!!cf.maquineta_ativa;S.maqQtd=cf.maquinetas||1;S.susp={ativo:!!cf.pontos_suspender,desde:cf.pontos_suspender_desde||null,volta:cf.pontos_volta_centavos||5000,aviso:cf.pontos_aviso_ativo!==false,txtS:cf.pontos_aviso_suspenso||'',txtV:cf.pontos_aviso_volta||''};S.valeMaq=cf.vale_maquineta!==false}
-  if(Array.isArray(cl)){const m={};(Array.isArray(p30)?p30:[]).forEach(x=>m[x.cliente_id]=Number(x.pontos));S.clientes=cl.map(x=>({id:x.id,nome:x.nome,fone:x.telefone,foneNorm:x.telefone_norm||'',descPct:Number(x.desconto_pct||0),empresa:x.empresa||'',credito:Number(x.credito_centavos||0),susp:x.pontos_status==='suspenso',volta:Number(x.volta_centavos||0),descSobre:x.desconto_sobre||'tudo',pontos:x.pontos,g:Number(x.gramas_total),gasto:Number(x.gasto_centavos),p30:m[x.id]||0}))}
+  if(Array.isArray(cl)){const m={};(Array.isArray(p30)?p30:[]).forEach(x=>m[x.cliente_id]=Number(x.pontos));S.clientes=cl.map(x=>({id:x.id,nome:x.nome,fone:x.telefone,foneNorm:x.telefone_norm||'',descPct:Number(x.desconto_pct||0),empresa:x.empresa||'',credito:Number(x.credito_centavos||0),susp:x.pontos_status==='suspenso',diaPag:x.dia_pagamento||null,volta:Number(x.volta_centavos||0),descSobre:x.desconto_sobre||'tudo',pontos:x.pontos,g:Number(x.gramas_total),gasto:Number(x.gasto_centavos),p30:m[x.id]||0}))}
   if(Array.isArray(cd))S.cardapio=cd.map(x=>({id:x.id,cat:x.categoria,nome:x.nome,on:x.disponivel}));
   // Se algum preço mudou, a venda em andamento acompanha o banco.
   if(S.logged&&S.abasDe!==S.user.id)abasRestaurar();
@@ -1497,7 +1543,7 @@ async function carregarDia(){
 async function carregarTudo(){
   await carregarPerfis();
   await Promise.all([carregarBase(),carregarDia()]);
-  S.pronto=true;render();if(S.view==='financeiro')carregarFin();if(S.view==='clientes')carregarFiados();if(S.view==='whatsapp')carregarN8n();if(S.view==='saidas')carregarSaidas();if(S.view==='atend')carregarIa();
+  S.pronto=true;render();if(S.view==='financeiro')carregarFin();if(S.view==='clientes')carregarFiados();if(S.view==='whatsapp')carregarN8n();if(S.view==='saidas')carregarSaidas();if(S.view==='atend')carregarIa();if(S.view==='lembretes')carregarLembretes();
 }
 function mudarRef(s){const r=refData(),P=S.periodo;
   if(P==='diario')r.setDate(r.getDate()+s);else if(P==='semanal')r.setDate(r.getDate()+7*s);else if(P==='anual')r.setFullYear(r.getFullYear()+s);else r.setMonth(r.getMonth()+s,1);
@@ -1645,7 +1691,7 @@ ${esc(corpo(x))}</pre><div class="row">${cp(url(f),'Copiar endereço')}${cp(corp
     </tbody></table></div>
   </section>`;
 }
-const RENDER={caixa:vCaixa,cardapio:vCardapio,produtos:vProdutos,financeiro:vRelatorios,saidas:vSaidas,clientes:vClientes,usuarios:vUsuarios,balancas:vBalancas,whatsapp:vWhats,atend:vAtend,negocio:vNegocio};
+const RENDER={caixa:vCaixa,cardapio:vCardapio,produtos:vProdutos,financeiro:vRelatorios,saidas:vSaidas,clientes:vClientes,usuarios:vUsuarios,balancas:vBalancas,whatsapp:vWhats,atend:vAtend,lembretes:vLembretes,negocio:vNegocio};
 function render(){
   if(!S.abas.length)abasReset();
   focoValido();
@@ -1662,7 +1708,7 @@ function render(){
       <button class="user" data-a="conta" aria-label="Meu perfil: ${esc(S.user.nome)}"><span class="av">${avHtml(S.user)}</span><span class="who"><b>${esc(S.user.nome)}</b><span>${S.user.perfil} · perfil</span></span></button></div>`;
   S.bump=false;S.abaPisca=false;
   if(document.documentElement&&document.documentElement.style)document.documentElement.style.setProperty('--op',S.logged?corOp(S.user):PADRAO);
-  const M=$('#modal'),mh=S.logged&&S.modal&&(fa||S.modal==='conta'||S.modal==='senha'||S.modal==='recibo'||S.modal==='fiadoDia'||S.modal==='fiadoMes'||S.modal==='desc'||S.modal==='dven'||S.modal==='cadCli'||S.modal==='avulso'||S.modal==='cliEdit'||S.modal==='credito')?modalHtml(fa):'';M.style.display=mh?'grid':'none';M.innerHTML=mh;
+  const M=$('#modal'),mh=S.logged&&S.modal&&(fa||S.modal==='conta'||S.modal==='senha'||S.modal==='recibo'||S.modal==='fiadoDia'||S.modal==='fiadoMes'||S.modal==='desc'||S.modal==='dven'||S.modal==='cadCli'||S.modal==='avulso'||S.modal==='diaPag'||S.modal==='cliEdit'||S.modal==='credito')?modalHtml(fa):'';M.style.display=mh?'grid':'none';M.innerHTML=mh;
   $('#main').className=S.view==='caixa'?'fixo':'';
   // Guarda onde cada parte estava rolada para a tela não pular ao redesenhar.
   const MN=$('#main'),rolMain=MN.scrollTop,rol=[].slice.call(MN.querySelectorAll('.col,.lista,.tw')).map(e=>e.scrollTop);
@@ -1682,7 +1728,7 @@ const bal=id=>S.balancas.find(b=>b.id===id);
 
 /* ---------- ações ---------- */
 const A={
-  ir:e=>{S.view=e.dataset.v;S.zerarConf=null;if(S.view==='saidas')carregarSaidas();if(S.view==='whatsapp')carregarN8n();if(S.view==='usuarios')carregarPerfis();if(S.view==='financeiro')carregarFin();if(S.view==='clientes')carregarFiados();if(S.view==='atend')carregarIa();if(typeof window!=='undefined'&&window.innerWidth<=980)S.menu=false;try{location.hash=S.view}catch(_){}},
+  ir:e=>{S.view=e.dataset.v;S.zerarConf=null;if(S.view==='lembretes'){carregarLembretes();if(!S.n8n)carregarN8n()}if(S.view==='saidas')carregarSaidas();if(S.view==='whatsapp')carregarN8n();if(S.view==='usuarios')carregarPerfis();if(S.view==='financeiro')carregarFin();if(S.view==='clientes')carregarFiados();if(S.view==='atend')carregarIa();if(S.view==='lembretes')carregarLembretes();if(typeof window!=='undefined'&&window.innerWidth<=980)S.menu=false;try{location.hash=S.view}catch(_){}},
   sair:()=>{abasSalvar();S.modal=null;S.recuperando=false;if(sb)sb.auth.signOut().then(()=>{},()=>{});else aoSessao(null);return true},
   apagarFluxo:e=>{const f=S.fin.fluxos.find(x=>x.id===e.dataset.id);if(!f)return;
     S.apagar={tipo:'fluxo',id:f.id,txt:`o Fluxo ${f.numero} de ${f.operador||''}, de ${new Date(f.aberto_em).toLocaleDateString('pt-BR')}`,extra:f.n?`${f.n===1?'A venda':'As '+f.n+' vendas'} deste fluxo (${brl(f.total)}) ${f.n===1?'será apagada':'serão apagadas'} junto, e os pontos que ${f.n===1?'ela deu':'elas deram'} aos clientes serão desfeitos.`:'Este fluxo não tem vendas.'};S.modal='senha'},
@@ -1830,7 +1876,12 @@ const A={
     toast(`Venda de ${nome} pendurada como fiado do dia. Ela fica na aba com o nome, para chamar quando voltar.`)},
   despendurar:()=>{const a=S.abas[S.aba];if(!a||!a.pend)return true;if(abasNormais()>=MAX_ABAS){toast('Já há '+MAX_ABAS+' vendas comuns abertas. Finalize uma antes.');return true}
     const nm=a.pend;S.pend='';a.pend='';a.n=abaNumLivre();toast(nm+' saiu da espera. A venda voltou a ser comum.')},
-  lancarConta:()=>{const id=$('#fm-cli').value;if(!id){toast('Escolha o cliente da conta.');return true}S.clienteId=id;S.forma='fiado';S.pags=null;S.modal='confirmar'},
+  lancarConta:()=>{const id=$('#fm-cli').value;if(!id){toast('Escolha o cliente da conta.');return true}S.clienteId=id;S.forma='fiado';S.pags=null;
+    const c=S.clientes.find(x=>x.id===id);if(c&&!c.diaPag){S.dpCli=id;S.dpDia=null;S.modal='diaPag';return}S.modal='confirmar'},
+  dpEscolher:e=>{S.dpDia=+e.dataset.d},
+  dpSalvar:()=>{const d=parseInt(($('#dp-dia')||{}).value,10);if(!(d>=1&&d<=31)){toast('Escolha um dia de 1 a 31.');return true}
+    q(sb.rpc('cliente_dia_pagamento',{p_cliente:S.dpCli,p_dia:d}),'Dia de pagamento').then(async r=>{if(r&&r.id){toast('Dia de pagamento de '+r.nome+': todo dia '+r.dia+'.');await carregarBase();S.modal='confirmar'}render()});return true},
+  dpPular:()=>{S.modal='confirmar'},
   limparPags:()=>{S.pags=null},
   limparFil:()=>{S.fil={forma:'',tipo:'',op:'',cli:''};S.finLimite=200;carregarFin();return true},
   exportPdf:()=>{exportPdf();return true},
@@ -1894,6 +1945,14 @@ const A={
   susAvaliar:()=>{q(sb.rpc('pontos_avaliar'),'Suspensão').then(async n=>{if(typeof n==='number'){toast(n?n+(n===1?' cliente suspenso agora.':' clientes suspensos agora.'):'Conferido: ninguém para suspender agora.');await carregarBase();render()}});return true},
   cliPtsStatus:e=>{const id=e.dataset.id,on=e.dataset.on==='1';if(S.cpConf!==id){S.cpConf=id;return}S.cpConf=null;
     q(sb.rpc('cliente_pontos_status',{p_cliente:id,p_ativo:on}),'Programa de pontos').then(async r=>{if(r&&r.id){toast(on?r.nome+' voltou ao programa de pontos.':r.nome+' foi suspenso do programa de pontos.');await carregarBase()}render()});return true},
+  lbMarc:e=>{const t=$('#lb-txt');if(!t)return true;const k='{'+e.dataset.k+'}',a=t.selectionStart??t.value.length,b=t.selectionEnd??a;
+    t.value=t.value.slice(0,a)+k+t.value.slice(b);t.focus();t.selectionStart=t.selectionEnd=a+k.length;S.lemb.config.texto=t.value;S.lemb.sujo=true;$('#lb-previa').textContent=cobPrevia(t.value);return true},
+  lbPadrao:()=>{const t=$('#lb-txt');t.value=COB_PADRAO;S.lemb.config.texto=COB_PADRAO;S.lemb.sujo=true;$('#lb-previa').textContent=cobPrevia(COB_PADRAO);return true},
+  lbSalvar:()=>{const c=S.lemb.config;q(sb.rpc('lembretes_config',{p_ativo:c.ativo!==false,p_hora:(c.hora||'10:00').slice(0,5),p_texto:c.texto||''}),'Lembretes').then(async r=>{
+      if(r&&r!==true){S.lemb.sujo=false;toast(r.ativo?'Salvo. O lembrete chega para os administradores todo dia de pagamento, às '+r.hora+'.':'Salvo. O lembrete para os administradores está desligado.');await carregarLembretes()}render()});return true},
+  lbRecarregar:()=>{carregarLembretes();return true},
+  cbEnviar:e=>{const id=e.dataset.id;if(S.cbConf!==id){S.cbConf=id;return}S.cbConf=null;
+    q(sb.rpc('cobranca_enviar',{p_cliente:id}),'Cobrança').then(r=>{if(r&&r.ok){toast('Cobrança de '+brl(r.total)+' a caminho do WhatsApp de '+r.nome+'.');if(S.view==='lembretes')carregarLembretes()}render()});return true},
   cadAbrir:e=>{S.cadVolta=e.dataset.volta||'cancelar';S.modal='cadCli'},
   cadSalvar:()=>{const n=$('#cc-nome').value.trim(),em=$('#cc-emp').value.trim(),f=$('#cc-fone').value.trim();
     if(!n){toast('Digite o nome do cliente.');return true}if(!f){toast('Digite o telefone, com DDD.');return true}
@@ -1919,7 +1978,10 @@ const A={
   cliEditAbrir:e=>{S.cliEd=e.dataset.id;S.modal='cliEdit'},
   cliEditSalvar:()=>{const n=$('#ce-nome').value.trim(),em=$('#ce-emp').value.trim(),f=$('#ce-fone').value.trim();
     if(!n){toast('Digite o nome do cliente.');return true}if(!f){toast('Digite o telefone, com DDD.');return true}
-    q(sb.rpc('cliente_editar',{p_cliente:S.cliEd,p_nome:n,p_empresa:em,p_telefone:f}),'Cliente').then(async r=>{if(r&&r.id){toast('Cadastro de '+r.nome+' atualizado.');S.modal=null;S.cliEd=null;await carregarBase()}render()});return true},
+    const dv=($('#ce-dia')||{}).value,dia=dv?+dv:null,c0=S.clientes.find(x=>x.id===S.cliEd),id=S.cliEd;
+    q(sb.rpc('cliente_editar',{p_cliente:id,p_nome:n,p_empresa:em,p_telefone:f}),'Cliente').then(async r=>{if(r&&r.id){
+      if(c0&&(c0.diaPag||null)!==dia)await q(sb.rpc('cliente_dia_pagamento',{p_cliente:id,p_dia:dia}),'Dia de pagamento');
+      toast('Cadastro de '+r.nome+' atualizado.');S.modal=null;S.cliEd=null;await carregarBase()}render()});return true},
   credAbrir:e=>{const id=e.dataset.id;S.cred={id,tipo:'entrada',forma:'',valor:'',obs:''};S.modal='credito';
     q(sb.rpc('cliente_credito_extrato',{p_cliente:id}),'Extrato').then(r=>{if(S.cred&&S.cred.id===id){S.cred.extrato=Array.isArray(r)?r:[];render()}})},
   credTipo:e=>{credLer();S.cred.tipo=e.dataset.t;S.cred.forma=''},
@@ -2045,6 +2107,7 @@ const C={
   fil:e=>{S.fil[e.dataset.k]=e.value;S.finLimite=200;carregarFin()},
   prodCat:e=>{prodMarcar(e.dataset.pe,'cat',e.value)},
   maqQtd:e=>{const n=+e.value;q(sb.rpc('maquinetas_definir',{p_qtd:n}),'Maquineta').then(r=>{if(r){S.maqQtd=n;toast(n>1?n+' maquinetas: cada cobrança vai para a que estiver livre.':'Uma maquineta só.')}render()})},
+  lbDia:e=>{const v=e.value?+e.value:null;q(sb.rpc('cliente_dia_pagamento',{p_cliente:e.dataset.id,p_dia:v}),'Dia de pagamento').then(async r=>{if(r&&r.id){toast(v?'Dia de pagamento de '+r.nome+': todo dia '+v+'.':'Dia de pagamento de '+r.nome+' retirado.');await carregarBase();carregarLembretes()}})},
   valeMaq:e=>{const v=e.checked;S.valeMaq=v;q(sb.rpc('vale_maquineta_definir',{p_ligado:v}),'Vale').then(r=>{if(r===null){S.valeMaq=!v}else toast(v?'Vale-alimentação pela maquineta do Mercado Pago.':'Vale-alimentação em maquininha externa: o Caixa confirma sem chamar a maquineta.');render()})},
   valeCaixa:e=>{q(sb.rpc('vale_no_caixa_definir',{p_ligado:e.checked}),'Vale').then(r=>{if(r!==null){toast(e.checked?'O vale-alimentação voltou a somar no total do caixa.':'O vale-alimentação saiu do total do caixa.');carregarFin()}})},
   credDev:e=>{credLer();S.cred.forma=e.checked?'dinheiro':''},
@@ -2063,6 +2126,7 @@ const avisoTrava=()=>toast('Esta venda está esperando o pagamento na '+maqNome(
 document.addEventListener('click',ev=>{{const t=ev.target.closest&&ev.target.closest('[data-a]');if(t&&TRAVA.includes(t.dataset.a)&&travada()){avisoTrava();return}}if(S.menu&&window.innerWidth<=980&&!ev.target.closest('nav')&&!ev.target.closest('[data-a="menu"]')){S.menu=false;render();return}const e=ev.target.closest('[data-a]');if(!e||e.disabled)return;const keep=A[e.dataset.a](e);if(!keep)render()});
 document.addEventListener('change',ev=>{const e=ev.target.closest('[data-c]');if(!e)return;if((e.dataset.c==='cliente'||e.dataset.c==='recibo')&&travada()){avisoTrava();render();return}C[e.dataset.c](e);render()});
 document.addEventListener('input',ev=>{const t=ev.target;
+  if(S.lemb&&t.dataset&&t.dataset.lb){const k=t.dataset.lb;S.lemb.config[k]=t.type==='checkbox'?t.checked:t.value;S.lemb.sujo=true;S.lembEd=Object.assign(S.lembEd||{},{[k]:S.lemb.config[k]});if(k==='texto'){const pv=$('#lb-previa');if(pv)pv.textContent=cobPrevia(t.value)}return}
   if(S.ia&&t.dataset){const d=t.dataset;
     if(d.ia!==undefined){S.ia.info[d.ia]=t.type==='checkbox'?t.checked:t.value;iaSujo();return}
     if(d.iaon!==undefined){S.ia.ativa=t.checked;iaSujo();return}
