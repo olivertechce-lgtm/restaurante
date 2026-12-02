@@ -713,6 +713,24 @@ function modalHtml(fa){
     <div><label for="dp-dia">Dia do mês (1 a 31)</label><input type="text" id="dp-dia" inputmode="numeric" maxlength="2" placeholder="Ex.: 10" value="${S.dpDia||''}"></div>
     <div class="note">Dia 29, 30 ou 31 vira o último dia nos meses mais curtos. Dá para mudar depois em Lembretes ou em Editar cliente.</div>
     <div class="row"><button class="btn line" data-a="dpPular">Agora não</button><button class="btn" data-a="dpSalvar">Salvar e continuar</button></div></div>`}
+  if(S.modal==='rcConta'&&S.rc){const R=S.rc,ab=rcAbertos(),cl=rcClientes(),tot=ab.reduce((a,x)=>a+Number(x.valor),0),v=parseMoney(R.valor),c=R.cob;
+    if(c){const fim=COB_FIM.includes(c.status);return `<div class="panel" style="width:min(520px,100%)"><h1>${c.status==='aprovada'?'Pagamento aprovado':fim?'O pagamento não foi concluído':'Aguardando o pagamento'}</h1>
+      <div class="conf-total"><span>Conta de ${esc(rcNome())} · ${FORMAS[c.forma]} na ${maqNome(c)}</span><strong>${brl(c.valor)}</strong></div>
+      ${fim&&c.status!=='aprovada'?`<div class="note" role="alert" style="color:var(--bad)">${esc(c.detalhe||'O pagamento não foi concluído.')}</div>
+        <div class="row">${c.qtd>1&&c.id?`<button class="btn" data-a="rcTrocar">Cobrar na outra maquineta</button>`:''}<button class="btn ${c.qtd>1?'line':''}" data-a="rcReceber">Cobrar de novo</button></div><button class="btn line" data-a="rcVoltar">Voltar</button>`
+      :`<div class="maqespera"><i></i><span>${c.status==='aprovada'?'Lançando na conta…':c.status==='na_maquineta'?'Peça para o cliente pagar na maquineta. A conta abate sozinha quando aprovar.':'Aguarde, o valor já vai aparecer na maquineta.'}</span></div>
+        ${c.status!=='aprovada'?`${c.qtd>1&&c.id?`<button class="btn line ${S.trocaConf===c.id?'perigo':''}" data-a="rcTrocar">${S.trocaConf===c.id?'Toque de novo: cancelar nesta e cobrar na outra':'Esta maquineta não respondeu? Cobrar na outra'}</button>`:''}<button class="btn line nao" data-a="rcCancelar">Cancelar a cobrança</button>`:''}`}</div>`}
+    return `<div class="panel" style="width:min(560px,100%)"><h1>Receber conta de fiado</h1>
+    ${R.fiados===undefined?'<p>Carregando…</p>':!cl.length?'<div class="note">Nenhum cliente com conta em aberto.</div><button class="btn line" data-a="cancelar">Fechar</button>':`
+    <div><label for="rc-cli">Cliente</label><select id="rc-cli" data-c="rcCli"><option value="">Escolha o cliente</option>${cl.map(x=>`<option value="${x.id}" ${x.id===R.cli?'selected':''}>${esc(x.nome)} · ${brl(x.v)}</option>`).join('')}</select></div>
+    ${R.cli?`<div class="tw" style="max-height:170px;overflow:auto"><table><tbody>${ab.map(x=>`<tr><td>${new Date(x.criado_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</td><td>Nº ${x.numero}</td><td style="white-space:normal">${esc(x.itens||'')}</td><td class="n">${brl(Number(x.valor))}</td></tr>`).join('')}</tbody></table></div>
+      <div class="conf-total"><span>Em aberto</span><strong>${brl(tot)}</strong></div>
+      <div><label for="rc-valor">Valor que vai pagar agora</label><div class="row" style="align-items:center"><input type="text" id="rc-valor" inputmode="numeric" data-m data-rc="valor" value="${esc(R.valor)}" style="flex:1;font:800 24px var(--display);min-height:56px"><button class="chip" data-a="rcTudo">Tudo (${brl(tot)})</button></div></div>
+      <div class="formas">${['pix','credito','debito','dinheiro','vale'].map(f=>`<button class="forma f-${f} ${R.forma===f?'on':R.forma?'':'none'}" data-a="rcForma" data-f="${f}">${FORMAS[f]}</button>`).join('')}</div>
+      ${R.forma==='dinheiro'?`<div><label for="rc-rec">Recebido em dinheiro (opcional, para o troco)</label><input type="text" id="rc-rec" inputmode="numeric" data-m data-rc="rec" value="${esc(R.rec)}" placeholder="0,00"></div><div id="rc-troco">${rcTroco()}</div>`:''}
+      ${R.forma?`<div class="note">${rcMaq()?`O valor vai para a maquineta no ${FORMAS[R.forma].toLowerCase()}. A conta abate sozinha quando o pagamento aprovar.`:R.forma==='dinheiro'?'O dinheiro entra na gaveta do seu caixa e conta na conferência do fechamento.':`Passe o valor na maquininha e confirme aqui quando aprovar.`} ${v&&v<tot?'Pagamento parcial: o recibo mostra quanto ainda falta.':''}</div>`:''}
+      <div class="row"><button class="btn line" data-a="cancelar">Voltar</button><button class="btn" data-a="rcReceber" ${R.enviando||!v||!R.forma||v>tot?'disabled':''}>${v>tot?'Valor maior que a conta':'Receber '+(v?brl(v):'')}</button></div>`
+    :'<div class="row"><button class="btn line" data-a="cancelar">Voltar</button></div>'}`}</div>`}
   if(S.modal==='cadCli')return `<div class="panel" style="width:min(480px,100%)"><h1>Cadastrar cliente</h1>
     <div class="form compacta"><div><label for="cc-nome">Nome</label><input type="text" id="cc-nome" maxlength="60" autocomplete="off"></div>
       <div><label for="cc-emp">Empresa (opcional)</label><input type="text" id="cc-emp" maxlength="60" autocomplete="off"></div>
@@ -832,13 +850,14 @@ async function carregarFin(){
   if(!sb||!isAdmin())return;
   const I=intervalo(),seq=++S.finSeq,args={p_inicio:I.ini.toISOString(),p_fim:I.fim.toISOString()};
   S.finCarregando=true;render();
-  const [rs,vs,fx,at,sd,fi]=await Promise.all([
+  const [rs,vs,fx,at,sd,fi,rb]=await Promise.all([
     q(sb.rpc('financeiro_resumo',Object.assign({p_gran:I.gran},args)),'Resumo'),
     q(sb.rpc('financeiro_vendas',Object.assign({p_limite:S.finLimite,p_pulo:0},args,filtrosRpc())),'Vendas'),
     q(sb.rpc('financeiro_fluxos',args),'Fluxos de caixa'),
     q(sb.from('atividades').select('*').gte('criado_em',args.p_inicio).lt('criado_em',args.p_fim).order('id',{ascending:false}).limit(300),'Registro de atividades'),
     q(sb.rpc('financeiro_saidas',{p_inicio:ymd(I.ini),p_fim:ymd(I.fim)}),'Saídas'),
-    q(sb.rpc('fiados_lista'),'Fiados')]);
+    q(sb.rpc('fiados_lista'),'Fiados'),
+    q(sb.rpc('financeiro_recebimentos',args),'Recebido de fiado')]);
   if(seq!==S.finSeq)return;
   S.finCarregando=false;
   if(!rs||rs===true||!vs||vs===true)return render();
@@ -852,7 +871,7 @@ async function carregarFin(){
   else for(let d=new Date(I.ini);d<I.fim;d.setMonth(d.getMonth()+1))bs.push({l:MES[d.getMonth()]+(S.periodo==='semestral'?'/'+String(d.getFullYear()).slice(2):''),a:mp[kk(d,0)]||Z(),hoje:d.getMonth()===hj.getMonth()&&d.getFullYear()===hj.getFullYear()});
   const mapSai=(sd&&sd!==true&&sd.dias)?Object.fromEntries(sd.dias.map(d=>[d.dia,Number(d.valor)])):{};
   bs.forEach(x=>{if(x.chave)x.saida=mapSai[x.chave]||0});
-  S.fin={I,valeNoCaixa:vNo,fiados:Array.isArray(fi)?fi:[],buckets:bs,total:rs.buckets.reduce((a,x)=>soma(a,N(x)),Z()),produtos:rs.produtos||[],
+  S.fin={I,valeNoCaixa:vNo,fiados:Array.isArray(fi)?fi:[],receb:rb&&rb!==true?rb:{total:0,formas:{},lista:[]},buckets:bs,total:rs.buckets.reduce((a,x)=>soma(a,N(x)),Z()),produtos:rs.produtos||[],
     vendas:{qtd:Number(vs.qtd),soma:Number(vs.soma),descontos:Number(vs.descontos||0),linhas:(vs.linhas||[]).map(mapVenda)},
     fluxos:Array.isArray(fx)?fx:[],
     log:Array.isArray(at)?at.map(a=>({id:a.id,ts:new Date(a.criado_em),quem:nomeOp(a.usuario_id)||'Sistema',txt:a.texto})):[],
@@ -889,13 +908,13 @@ function vendasFin(){
 function fluxosFin(){
   const fs=S.fin.fluxos;
   return `<section class="panel"><h2>Fluxo de caixa do período</h2><div class="tw"><table><thead><tr><th>Operador</th><th>Dia</th><th>Fluxo</th><th>Abertura</th><th>Fechamento</th><th class="n">Vendas</th><th class="n">Pix</th><th class="n">Crédito</th><th class="n">Débito</th><th class="n">Dinheiro</th><th class="n">Total</th><th class="n">Gaveta esperada</th><th>Dinheiro contado</th><th class="n">Diferença</th><th></th></tr></thead><tbody>
-    ${fs.map(f=>{const esp=f.fundo+f.dinheiro,aberto=!f.fechado_em,ct=S.contado[f.id],cv=aberto?(ct?parseMoney(ct):null):f.contado,dif=cv===null?null:cv-esp,ab=new Date(f.aberto_em);
+    ${fs.map(f=>{const esp=f.fundo+f.dinheiro+Number(f.fiado_dinheiro||0)+Number(f.credito_dinheiro||0),aberto=!f.fechado_em,ct=S.contado[f.id],cv=aberto?(ct?parseMoney(ct):null):f.contado,dif=cv===null?null:cv-esp,ab=new Date(f.aberto_em);
       return `<tr><td><b>${esc(f.operador||'')}</b></td><td>${ab.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</td><td><span class="pill ${aberto?'ok':''}">Fluxo ${f.numero}</span></td><td>${hhmm(ab)}</td><td>${aberto?'Aberto':hhmm(new Date(f.fechado_em))}</td>
       <td class="n">${f.n}</td><td class="n">${brl(f.pix)}</td><td class="n">${brl(f.credito)}</td><td class="n">${brl(f.debito)}</td><td class="n">${brl(f.dinheiro)}</td><td class="n"><b>${brl(f.total)}</b></td><td class="n">${brl(esp)}</td>
       <td>${aberto?`<input type="text" id="ct-${f.id}" aria-label="Dinheiro contado de ${esc(f.operador||'')}, fluxo ${f.numero}" data-c="contado" data-id="${f.id}" inputmode="numeric" data-m value="${esc(ct||'')}" placeholder="0,00" style="min-width:110px">`:brl(f.contado)}</td>
       <td class="n">${dif===null?'':`<span class="pill ${dif===0?'ok':dif>0?'warn':'bad'}">${dif>0?'+':dif<0?'−':''}${brl(Math.abs(dif))}</span>`}</td>
       <td>${aberto?`<button class="btn sm" data-a="fechar" data-id="${f.id}" data-n="${f.numero}" ${ct?'':'disabled'}>Fechar caixa</button>`:'<span class="pill">Fechado</span>'}${ehDono()?` <button class="btn line sm perigo" data-a="apagarFluxo" data-id="${f.id}">Apagar</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="15">Nenhum caixa aberto neste período.</td></tr>'}
-  </tbody></table></div><div class="note">Cada fluxo é uma abertura de caixa do operador: ao reabrir, começa o fluxo seguinte. Gaveta esperada = fundo de troco + vendas em dinheiro do fluxo.</div></section>`;
+  </tbody></table></div><div class="note">Cada fluxo é uma abertura de caixa do operador: ao reabrir, começa o fluxo seguinte. Gaveta esperada = fundo de troco + vendas em dinheiro + conta de fiado e crédito de cliente recebidos em dinheiro neste caixa.</div></section>`;
 }
 async function exportPdf(){
   if(typeof window==='undefined'||!window.jspdf||!window.jspdf.jsPDF)return toast('O gerador de PDF não carregou. Verifique a internet e tente de novo.');
@@ -923,7 +942,7 @@ async function exportPdf(){
     [].concat(...linhas.map(({v,n})=>v.pags.map((p,k)=>[k?'':'#'+n+(v.tipo==='simples'?'':' ('+TIPOS[v.tipo]+')'),k?'':v.ts.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+hhmm(v.ts),k?'':v.opNome,k?'':v.cliNome,k?'':itensTxt(v),p.rot||'Única',FORMAS[p.forma]||'—',brl(p.valor),k?'':brl(v.total)+(temDesc(v)?'\n'+descTag(v)+' (de '+brl(v.sub)+')':'')]))),
     [].concat(...linhas.map(({v})=>v.pags.map(()=>temDesc(v)))));
   if(Fn.fluxos.length)tab('Fluxo de caixa do período',['Operador','Dia','Fluxo','Abertura','Fechamento','Vendas','Dinheiro','Total','Gaveta esperada','Contado','Diferença'],
-    Fn.fluxos.map(f=>{const esp=f.fundo+f.dinheiro,dif=f.fechado_em?f.contado-esp:null,ab=new Date(f.aberto_em);return [f.operador||'',ab.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),'Fluxo '+f.numero,hhmm(ab),f.fechado_em?hhmm(new Date(f.fechado_em)):'Aberto',String(f.n),brl(f.dinheiro),brl(f.total),brl(esp),f.fechado_em?brl(f.contado):'',dif===null?'':(dif>0?'+':dif<0?'-':'')+brl(Math.abs(dif))]}));
+    Fn.fluxos.map(f=>{const esp=f.fundo+f.dinheiro+Number(f.fiado_dinheiro||0)+Number(f.credito_dinheiro||0),dif=f.fechado_em?f.contado-esp:null,ab=new Date(f.aberto_em);return [f.operador||'',ab.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),'Fluxo '+f.numero,hhmm(ab),f.fechado_em?hhmm(new Date(f.fechado_em)):'Aberto',String(f.n),brl(f.dinheiro),brl(f.total),brl(esp),f.fechado_em?brl(f.contado):'',dif===null?'':(dif>0?'+':dif<0?'-':'')+brl(Math.abs(dif))]}));
   const np=doc.getNumberOfPages();
   for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(9);doc.setTextColor(103,99,120);doc.text(nomeNeg()+(S.neg.foneBonito?' · '+S.neg.foneBonito:''),40,H-20);doc.text('Página '+i+' de '+np,W-40,H-20,{align:'right'})}
   const blob=doc.output('blob'),nome='relatorio-'+S.periodo+'-'+S.refData+'.pdf';
@@ -1016,6 +1035,26 @@ function vNegocio(){const n=S.neg,contato=[n.end?'📍 '+n.end:'',n.foneBonito?'
     <div><b>Como o cliente recebe</b><div class="bubble bot" id="fav-previa" style="white-space:pre-wrap;margin-top:6px">${esc(favPrevia(S.fav.texto))}</div></div>
     <div><button class="btn" data-a="favSalvar">Salvar aviso</button></div></section>
   <section class="panel"><h2>Como fica o recibo</h2><div class="bubble bot" id="ng-previa" style="white-space:pre-wrap">${esc(previa)}</div></section>`}
+/* ---------- Receber conta de fiado no Caixa ---------- */
+const rcAbertos=()=>{const R=S.rc;return R&&R.cli?(R.fiados||[]).filter(x=>!x.quitado_em&&x.cliente_id===R.cli).sort((a,b)=>new Date(a.criado_em)-new Date(b.criado_em)):[]};
+function rcClientes(){const g={};((S.rc&&S.rc.fiados)||[]).filter(x=>!x.quitado_em&&x.cliente_id).forEach(x=>{(g[x.cliente_id]=g[x.cliente_id]||{id:x.cliente_id,nome:x.cliente,v:0}).v+=Number(x.valor)});return Object.values(g).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'))}
+const rcNome=()=>((rcClientes().find(x=>x.id===S.rc.cli)||{}).nome||'cliente');
+const rcMaq=()=>!!S.maq&&S.rc&&(['credito','debito','pix'].includes(S.rc.forma)||(S.rc.forma==='vale'&&S.valeMaq));
+function rcTroco(){const R=S.rc,v=parseMoney(R.valor),r=parseMoney(R.rec);if(!r)return '';return r<v?`<div class="troco falta"><span>Faltam</span><strong>${brl(v-r)}</strong></div>`:`<div class="troco"><span>Troco</span><strong>${brl(r-v)}</strong></div>`}
+async function rcCarregar(){const r=await q(sb.rpc('fiados_lista'),'Fiados');if(S.rc){S.rc.fiados=Array.isArray(r)?r:[];render()}}
+function rcFim(){clearInterval(S.rcT);S.rcT=null}
+async function rcOlhar(){const R=S.rc,c=R&&R.cob;if(!c||!c.id||c.olhando||!cobAtiva(c))return rcFim();c.olhando=true;let x=null;
+  try{x=(await sb.from('cobrancas').select('status,detalhe').eq('id',c.id).maybeSingle()).data}catch(e){}c.olhando=false;if(S.rc!==R||R.cob!==c)return;
+  if(x&&x.status&&(x.status!==c.status||x.detalhe!==c.detalhe)){c.status=x.status;c.detalhe=x.detalhe||'';if(x.status==='aprovada'){rcFim();return rcLancar()}if(!cobAtiva(c))rcFim();render()}
+  else if((Date.now()-c.ini)/1000>390){c.status='expirada';c.detalhe='Não chegou resposta da maquineta. Confira nela se o pagamento passou antes de cobrar de novo.';rcFim();render()}}
+// Lança na conta (depois da maquineta aprovar, ou direto no dinheiro).
+function rcLancar(){const R=S.rc;if(!R||R.enviando)return;R.enviando=true;const v=parseMoney(R.valor),c=R.cob;
+  q(sb.rpc('fiado_receber',{p_cliente:R.cli,p_valor:v,p_forma:R.forma,p_cobranca:c&&c.id?c.id:null}),'Receber conta').then(r=>{R.enviando=false;
+    if(r&&r.ok){const tr=R.forma==='dinheiro'&&parseMoney(R.rec)>v?' Troco '+brl(parseMoney(R.rec)-v)+'.':'';
+      toast(`${r.cliente} pagou ${brl(Number(r.valor))} no ${FORMAS[R.forma].toLowerCase()}. `+(r.restante?`Resta ${brl(Number(r.restante))}.`:'Conta quitada!')+tr+(r.recibo?' Recibo a caminho do WhatsApp.':''));
+      S.rc=null;S.modal=null;if(S.view==='clientes')carregarFiados()}
+    else if(c&&c.status==='aprovada')toast('O pagamento foi aprovado na maquineta, mas não consegui lançar na conta. Lance em Clientes e pontos → Fiados, na mesma forma de pagamento.');
+    render()})}
 /* ---------- Lembretes de pagamento e cobrança ---------- */
 const COB_PADRAO='Olá, {nome}! Tudo bem? 😊\n\nPassando com carinho para lembrar da sua conta aqui no *{restaurante}*. O valor em aberto é de *{total}*.\n\nVocê pode acertar quando passar por aqui, ou responder esta mensagem que a gente combina a melhor forma.\n\nSe já tiver acertado, por favor desconsidere. Muito obrigado pela confiança e pela preferência! 🙏';
 async function carregarLembretes(){if(!sb||!isAdmin())return;const r=await q(sb.rpc('lembretes_painel'),'Lembretes');
@@ -1190,6 +1229,13 @@ async function prodGravar(ids,kids){if(S.salvandoProd)return;S.salvandoProd=true
   if(falhou.length)toast('Não foi salvo: '+falhou.join(', ')+'. Confira se você é administrador e se o modo teste está como deveria.');
   else if(ok)toast(ok===1?'Salvo. O Caixa já usa o valor novo.':`${ok} alterações salvas. O Caixa já usa os valores novos.`)}
 /* ---------- Fiados ---------- */
+function recebPainel(F){const R=F.receb||{total:0,formas:{},lista:[]};if(!R.lista.length)return '';
+  return `<section class="panel larga"><div class="head"><h2>Recebido de fiado no período</h2><span class="pill">${brl(Number(R.total))} · fora do faturamento</span></div>
+    <div class="row">${Object.entries(R.formas||{}).map(([f,v])=>`<span class="pill" style="background:var(--${f});color:#fff">${esc(FORMAS[f]||f)} ${brl(Number(v))}</span>`).join('')}</div>
+    <div class="tw"><table><thead><tr><th>Quando</th><th>Cliente</th><th>Forma</th><th class="n">Valor</th><th class="n">Ficou devendo</th><th>Recebido por</th></tr></thead><tbody>
+      ${R.lista.map(x=>`<tr><td>${dataHora(new Date(x.quando))}</td><td><b>${esc(x.cliente||'')}</b></td><td>${esc(FORMAS[x.forma]||x.forma)}${x.maquineta?' · maquineta':''}</td><td class="n"><b>${brl(Number(x.valor))}</b></td><td class="n">${x.restante?brl(Number(x.restante)):'<span class="pill ok">quitou</span>'}</td><td>${esc(x.por||'')}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="note">A venda fiado já contou no faturamento do dia da compra. Aqui aparece o dinheiro que entrou quando o cliente pagou. O que foi pago em dinheiro entra na gaveta esperada do caixa de quem recebeu.</div></section>`}
 function fiadosPainel(F){const L=F.fiados||[],ab=L.filter(x=>!x.quitado_em),rc=L.filter(x=>x.quitado_em).slice(0,15);
   const porCli={};ab.forEach(x=>{(porCli[x.cliente]=porCli[x.cliente]||{n:0,v:0,fone:x.telefone});porCli[x.cliente].n++;porCli[x.cliente].v+=Number(x.valor)});
   const totAb=ab.reduce((s,x)=>s+Number(x.valor),0);
@@ -1200,7 +1246,7 @@ function fiadosPainel(F){const L=F.fiados||[],ab=L.filter(x=>!x.quitado_em),rc=L
         <td><div class="row" style="gap:6px">${['pix','dinheiro','debito','credito','vale'].map(f=>`<button class="chip sm" data-a="fiadoQuitar" data-id="${x.id}" data-f="${f}">${FORMAS[f]}</button>`).join('')}</div></td></tr>`).join('')||'<tr><td colspan="5">Nenhum fiado em aberto.</td></tr>'}
     </tbody></table></div>
     ${rc.length?`<details><summary>Recebidos nos últimos 60 dias (${rc.length})</summary><div class="tw"><table><tbody>${rc.map(x=>`<tr><td>${esc(x.cliente)}</td><td>#${x.numero}</td><td class="n">${brl(Number(x.valor))}</td><td>Recebido em ${new Date(x.quitado_em).toLocaleDateString('pt-BR')} no ${esc((FORMAS[x.quitado_forma]||x.quitado_forma||'').toLowerCase())}${x.quitado_por?' por '+esc(x.quitado_por):''}</td></tr>`).join('')}</tbody></table></div></details>`:''}
-    <div class="note">Os fiados entram no faturamento do dia da venda. O recebimento fica registrado aqui e no registro de atividades, mas não entra de novo no caixa do dia em que o cliente pagou.</div>
+    <div class="note">Os fiados entram no faturamento do dia da venda. O pagamento aparece em "Recebido de fiado" no dia em que o cliente pagou, fora do faturamento; em dinheiro, entra na gaveta de quem recebeu.</div>
   </section>`}
 /* ---------- Vale: maquineta ou maquininha externa ---------- */
 function valeChave(onde){const on=S.maq&&S.valeMaq;
@@ -1262,7 +1308,7 @@ function vendaPanel(){
     <div class="formas">${Object.keys(FORMAS).filter(f=>f!=='saldo'||(cliAtual()&&cliAtual().credito>0)||S.forma==='saldo').map(f=>`<button class="forma f-${f} ${S.forma===f?'on':(S.forma||S.pags)?'':'none'}" data-a="forma" data-f="${f}">${FORMAS[f]}</button>`).join('')}</div>
     <div class="dvbtns"><span>Desconto</span>${[10,15,50,100].map(x=>`<button class="chip sm ${t.dpct===x?'on':''}" data-a="dvAbrir" data-p="${x}" ${S.cart.length?'':'disabled'}>${x}%</button>`).join('')}</div>
     ${valeChave('caixa')}
-    <div class="row"><button class="btn line sm" data-a="avAbrir">+ Valor avulso</button><button class="btn line sm" data-a="abrirDividir" ${S.cart.length?'':'disabled'}>Dividir conta</button><button class="btn line sm" data-a="abrirMisto" ${S.cart.length?'':'disabled'}>Pagamento misto</button></div>
+    <div class="row"><button class="btn line sm" data-a="rcAbrir">💵 Receber conta</button><button class="btn line sm" data-a="avAbrir">+ Valor avulso</button><button class="btn line sm" data-a="abrirDividir" ${S.cart.length?'':'disabled'}>Dividir conta</button><button class="btn line sm" data-a="abrirMisto" ${S.cart.length?'':'disabled'}>Pagamento misto</button></div>
     ${S.pags?pagsBox():pg}
     <div class="fim"><button class="btn go" id="finalizar" data-a="finalizar" ${podeFinalizar()?'':'disabled'}>Finalizar venda</button>
       <button class="btn line sm" data-a="recAbrir" style="margin-top:8px;width:100%">Enviar comprovante de uma venda já feita</button></div>
@@ -1355,6 +1401,7 @@ function vRelatorios(){
     <div class="kpi" style="background-color:var(--bebida)"><span class="lbl">Vendas</span><strong>${a.n.toLocaleString('pt-BR')}</strong></div>
     <div class="kpi" style="background-color:var(--doce)"><span class="lbl">Ticket médio</span><strong>${brl(a.n?Math.round(a.fat/a.n):0)}</strong></div>
     <div class="kpi" style="background-color:#b45309"><span class="lbl">Descontos dados</span><strong>${brl(S.fin.vendas.descontos||0)}</strong></div>
+    <div class="kpi" style="background-color:var(--fiado)"><span class="lbl">Recebido de fiado</span><strong>${brl(Number((S.fin.receb||{}).total||0))}</strong></div>
   </div>
   ${S.periodo==='semanal'?`<section class="panel"><h2>Dia a dia</h2>${planilha()}</section>`:''}
   <div class="grid2">
@@ -1364,6 +1411,7 @@ function vRelatorios(){
       <div class="tot"><span>Outros itens vendidos</span><b>${a.itens.toLocaleString('pt-BR')} un.</b></div></section>
     <section class="panel"><div class="head"><h2>Itens mais vendidos</h2><div class="tabs">${Object.keys(RANK).map(k=>`<button class="chip sm ${S.rank===k?'on':''}" data-a="rank" data-k="${k}">${RANK[k]}</button>`).join('')}</div></div>
       <div class="tw"><table><thead><tr><th class="n">#</th><th>Item</th><th class="n">Qtd.</th><th></th><th class="n">Valor</th></tr></thead><tbody>${itens.map((x,i)=>`<tr><td class="n">${i+1}º</td><td>${esc(x.nome)}</td><td class="n"><b>${Number(x.qtd).toLocaleString('pt-BR')}</b></td><td style="width:34%"><div class="t"><i style="width:${Number(x.qtd)/maxQtd*100}%;background:var(--op,var(--ink))"></i></div></td><td class="n">${brl(Number(x.valor))}</td></tr>`).join('')||'<tr><td colspan="5">Nenhum item vendido.</td></tr>'}</tbody></table></div></section>
+    ${recebPainel(F)}
     ${fiadosPainel(F)}
     <section class="panel"><h2>Saídas do período</h2>
       ${sai.categorias.length?`<div class="tw"><table><thead><tr><th>Categoria</th><th class="n">Lançamentos</th><th class="n">Valor</th></tr></thead><tbody>
@@ -1723,7 +1771,7 @@ function render(){
       <button class="user" data-a="conta" aria-label="Meu perfil: ${esc(S.user.nome)}"><span class="av">${avHtml(S.user)}</span><span class="who"><b>${esc(S.user.nome)}</b><span>${S.user.perfil} · perfil</span></span></button></div>`;
   S.bump=false;S.abaPisca=false;
   if(document.documentElement&&document.documentElement.style)document.documentElement.style.setProperty('--op',S.logged?corOp(S.user):PADRAO);
-  const M=$('#modal'),mh=S.logged&&S.modal&&(fa||S.modal==='conta'||S.modal==='senha'||S.modal==='recibo'||S.modal==='fiadoDia'||S.modal==='fiadoMes'||S.modal==='desc'||S.modal==='dven'||S.modal==='cadCli'||S.modal==='avulso'||S.modal==='diaPag'||S.modal==='cliEdit'||S.modal==='credito')?modalHtml(fa):'';M.style.display=mh?'grid':'none';M.innerHTML=mh;
+  const M=$('#modal'),mh=S.logged&&S.modal&&(fa||S.modal==='conta'||S.modal==='senha'||S.modal==='recibo'||S.modal==='fiadoDia'||S.modal==='fiadoMes'||S.modal==='desc'||S.modal==='dven'||S.modal==='cadCli'||S.modal==='avulso'||S.modal==='diaPag'||S.modal==='rcConta'||S.modal==='cliEdit'||S.modal==='credito')?modalHtml(fa):'';M.style.display=mh?'grid':'none';M.innerHTML=mh;
   $('#main').className=S.view==='caixa'?'fixo':'';
   // Guarda onde cada parte estava rolada para a tela não pular ao redesenhar.
   const MN=$('#main'),rolMain=MN.scrollTop,rol=[].slice.call(MN.querySelectorAll('.col,.lista,.tw')).map(e=>e.scrollTop);
@@ -1853,7 +1901,7 @@ const A={
     const tinha=S.cart.length,n=(S.abas[S.aba]||{n:1}).n;abaGuardar();
     if(S.abas.length>1)abaTirar(S.aba);else abasReset();
     if(tinha)toast('Venda '+n+' descartada. Nada foi registrado.')},
-  cancelar:()=>{S.modal=null;S.crop=null;S.apagar=null;S.descCli=null;S.dvNovo=null;S.cred=null;S.cliEd=null},
+  cancelar:()=>{if(S.rc&&cobAtiva(S.rc.cob))return true;rcFim();S.rc=null;S.modal=null;S.crop=null;S.apagar=null;S.descCli=null;S.dvNovo=null;S.cred=null;S.cliEd=null},
   confirmarFechar:()=>{const pd=pendurados();if(pd.length){S.modal=null;toast('Há fiado do dia pendurado ('+pd.map(a=>a.pend).join(', ')+'). Receba ou lance na conta do cliente antes de fechar o caixa.');return}if(abasComItens()){S.modal=null;toast('Há venda em aberto. Finalize ou descarte antes de fechar o caixa.');return}const v=$('#md-contado').value.trim();if(!v){toast('Informe o dinheiro contado na gaveta.');return true}
     const f=fxAberto(S.user.id);
     q(sb.rpc('fechar_caixa',{p_fluxo:f.id,p_contado_centavos:parseMoney(v)})).then(async r=>{if(r){S.modal=null;toast(`Fluxo ${f.n} fechado. A pesagem fica desabilitada até reabrir o caixa ou trocar de operador.`)}await carregarDia();render()});return true},
@@ -1973,6 +2021,21 @@ const A={
   lbRecarregar:()=>{carregarLembretes();return true},
   cbEnviar:e=>{const id=e.dataset.id;if(S.cbConf!==id){S.cbConf=id;return}S.cbConf=null;
     q(sb.rpc('cobranca_enviar',{p_cliente:id}),'Cobrança').then(r=>{if(r&&r.ok){toast('Cobrança de '+brl(r.total)+' a caminho do WhatsApp de '+r.nome+'.');if(S.view==='lembretes')carregarLembretes()}render()});return true},
+  rcAbrir:()=>{if(!fxAberto(S.user.id)){toast('Abra o caixa para receber uma conta.');return true}S.rc={cli:S.clienteId||'',valor:'',forma:'',rec:'',cob:null};S.modal='rcConta';rcCarregar()},
+  rcTudo:()=>{S.rc.valor=num(rcAbertos().reduce((a,x)=>a+Number(x.valor),0))},
+  rcForma:e=>{S.rc.forma=e.dataset.f},
+  rcVoltar:()=>{S.rc.cob=null},
+  rcReceber:()=>{const R=S.rc,v=parseMoney(R.valor),tot=rcAbertos().reduce((a,x)=>a+Number(x.valor),0);
+    if(!R.cli||!v||!R.forma){toast('Escolha o cliente, o valor e a forma de pagamento.');return true}if(v>tot){toast('O valor passa do que está em aberto ('+brl(tot)+').');return true}
+    if(!rcMaq()){rcLancar();return true}
+    R.cob={id:null,valor:v,forma:R.forma,status:'pedindo',detalhe:'',ini:Date.now(),maq:0,qtd:S.maqQtd||1};const c=R.cob;
+    q(sb.rpc('cobrar_maquineta',{p_valor:v,p_forma:R.forma}),'Maquineta').then(r=>{if(S.rc!==R||R.cob!==c)return;if(!r||!r.id){R.cob=null;return render()}
+      c.id=r.id;c.maq=r.maquineta||1;c.qtd=r.maquinetas||1;c.status=r.status;if(r.status==='aprovada')return rcLancar();rcFim();S.rcT=setInterval(rcOlhar,2000);render()});},
+  rcCancelar:()=>{const c=S.rc&&S.rc.cob;if(!c||!c.id)return true;toast('Pedindo o cancelamento…');
+    q(sb.rpc('cancelar_cobranca',{p_id:c.id}),'Maquineta').then(r=>{if(S.rc&&S.rc.cob===c&&r&&r.status==='cancelada'){c.status='cancelada';c.detalhe='Cancelada no Caixa.';rcFim();render()}});return true},
+  rcTrocar:()=>{const c=S.rc&&S.rc.cob;if(!c||!c.id)return true;const fim=COB_FIM.includes(c.status);if(!fim&&S.trocaConf!==c.id){S.trocaConf=c.id;return}S.trocaConf=null;
+    q(sb.rpc('cobranca_trocar_maquineta',{p_id:c.id}),'Maquineta').then(r=>{if(!r||!r.id||!S.rc||S.rc.cob!==c)return render();
+      c.id=r.id;c.maq=r.maquineta||c.maq;c.qtd=r.maquinetas||c.qtd;c.ini=Date.now();c.status=r.status;c.detalhe='';if(r.status==='aprovada')return rcLancar();rcFim();S.rcT=setInterval(rcOlhar,2000);toast('Cobrança enviada para a '+maqNome(c)+'.');render()});return true},
   cadAbrir:e=>{S.cadVolta=e.dataset.volta||'cancelar';S.modal='cadCli'},
   cadSalvar:()=>{const n=$('#cc-nome').value.trim(),em=$('#cc-emp').value.trim(),f=$('#cc-fone').value.trim();
     if(!n){toast('Digite o nome do cliente.');return true}if(!f){toast('Digite o telefone, com DDD.');return true}
@@ -2135,6 +2198,7 @@ const C={
   maqQtd:e=>{const n=+e.value;q(sb.rpc('maquinetas_definir',{p_qtd:n}),'Maquineta').then(r=>{if(r){S.maqQtd=n;toast(n>1?n+' maquinetas: cada cobrança vai para a que estiver livre.':'Uma maquineta só.')}render()})},
   lbDia:e=>{const v=e.value?+e.value:null;q(sb.rpc('cliente_dia_pagamento',{p_cliente:e.dataset.id,p_dia:v}),'Dia de pagamento').then(async r=>{if(r&&r.id){toast(v?'Dia de pagamento de '+r.nome+': todo dia '+v+'.':'Dia de pagamento de '+r.nome+' retirado.');await carregarBase();carregarLembretes()}})},
   reciboQuit:e=>{const v=e.checked;q(sb.rpc('recibo_quitacao_definir',{p_ativo:v}),'Recibo').then(r=>{if(r!==null){S.reciboQuit=v;toast(v?'O cliente recebe recibo quando pagar o fiado.':'Recibo de pagamento do fiado desligado.')}render()})},
+  rcCli:e=>{S.rc.cli=e.value;S.rc.valor='';S.rc.forma=''},
   valeMaq:e=>{const v=e.checked;S.valeMaq=v;q(sb.rpc('vale_maquineta_definir',{p_ligado:v}),'Vale').then(r=>{if(r===null){S.valeMaq=!v}else toast(v?'Vale-alimentação pela maquineta do Mercado Pago.':'Vale-alimentação em maquininha externa: o Caixa confirma sem chamar a maquineta.');render()})},
   valeCaixa:e=>{q(sb.rpc('vale_no_caixa_definir',{p_ligado:e.checked}),'Vale').then(r=>{if(r!==null){toast(e.checked?'O vale-alimentação voltou a somar no total do caixa.':'O vale-alimentação saiu do total do caixa.');carregarFin()}})},
   credDev:e=>{credLer();S.cred.forma=e.checked?'dinheiro':''},
@@ -2153,6 +2217,10 @@ const avisoTrava=()=>toast('Esta venda está esperando o pagamento na '+maqNome(
 document.addEventListener('click',ev=>{{const t=ev.target.closest&&ev.target.closest('[data-a]');if(t&&TRAVA.includes(t.dataset.a)&&travada()){avisoTrava();return}}if(S.menu&&window.innerWidth<=980&&!ev.target.closest('nav')&&!ev.target.closest('[data-a="menu"]')){S.menu=false;render();return}const e=ev.target.closest('[data-a]');if(!e||e.disabled)return;const keep=A[e.dataset.a](e);if(!keep)render()});
 document.addEventListener('change',ev=>{const e=ev.target.closest('[data-c]');if(!e)return;if((e.dataset.c==='cliente'||e.dataset.c==='recibo')&&travada()){avisoTrava();render();return}C[e.dataset.c](e);render()});
 document.addEventListener('input',ev=>{const t=ev.target;
+  if(S.rc&&t.dataset&&t.dataset.rc){const d=t.value.replace(/\D/g,'');t.value=d?num(parseInt(d,10)):'';S.rc[t.dataset.rc]=t.value;
+    const tot=rcAbertos().reduce((a,x)=>a+Number(x.valor),0),v=parseMoney(S.rc.valor),b=document.querySelector('[data-a="rcReceber"]');
+    if(b){b.disabled=S.rc.enviando||!v||!S.rc.forma||v>tot;b.textContent=v>tot?'Valor maior que a conta':'Receber '+(v?brl(v):'')}
+    const tr=$('#rc-troco');if(tr)tr.innerHTML=rcTroco();return}
   if(t.dataset&&t.dataset.rp){const d=t.value.replace(/\D/g,'');t.value=d?num(parseInt(d,10)):'';S.rp=S.rp||{};S.rp[t.dataset.rp]=t.value;S.rpConf=null;return}
   if(S.lemb&&t.dataset&&t.dataset.lb){const k=t.dataset.lb;S.lemb.config[k]=t.type==='checkbox'?t.checked:t.value;S.lemb.sujo=true;S.lembEd=Object.assign(S.lembEd||{},{[k]:S.lemb.config[k]});if(k==='texto'){const pv=$('#lb-previa');if(pv)pv.textContent=cobPrevia(t.value)}return}
   if(S.ia&&t.dataset){const d=t.dataset;
@@ -2174,7 +2242,7 @@ document.addEventListener('input',ev=>{const t=ev.target;
 });
 document.addEventListener('keydown',ev=>{
   // Esc fecha a janela aberta (menos a da cobrança na maquineta, que tem os próprios botões).
-  if(ev.key==='Escape'&&S.modal&&S.modal!=='maquineta'&&!S.crop){ev.preventDefault();A.cancelar();return render()}
+  if(ev.key==='Escape'&&S.modal&&S.modal!=='maquineta'&&!(S.modal==='rcConta'&&S.rc&&cobAtiva(S.rc.cob))&&!S.crop){ev.preventDefault();A.cancelar();return render()}
   // Digitação do peso: só no Caixa, com o caixa aberto e fora de qualquer campo de texto.
   if(!S.logged||!S.pronto||S.view!=='caixa'||S.modal||S.crop)return;
   if(travada()&&(/^[0-9]$/.test(ev.key)||ev.key==='Enter'||ev.key==='Backspace')){ev.preventDefault();return avisoTrava()}
