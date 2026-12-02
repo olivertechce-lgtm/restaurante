@@ -745,8 +745,8 @@ function modalHtml(fa){
     <div class="conf-total"><span>${FORMAS[c.forma]} na ${maqNome(c)}</span><strong>${brl(c.valor)}</strong></div>
     ${fim?`<div class="note" role="alert" style="color:var(--bad)">${esc(c.detalhe||'O pagamento não foi concluído.')}</div>`
       :`<div class="maqespera"><i></i><span>${c.status==='na_maquineta'?'Peça para o cliente pagar na maquineta. A venda é registrada sozinha quando aprovar.':'Aguarde, o valor já vai aparecer na maquineta.'}</span></div>${c.lento?`<div class="note" style="color:var(--warn)">Está demorando. Confira se o fluxo da maquineta está ativo no n8n e se a maquineta está ligada.</div>`:''}`}
-    ${fim?`<button class="btn" data-a="maqDeNovo">Cobrar de novo</button><button class="btn line" data-a="maqManual">Recebi de outro jeito: confirmar manualmente</button><button class="btn line" data-a="maqFechar">Voltar para a venda</button>`
-      :`${c.status==='na_maquineta'?`<button class="btn line" data-a="maqConferir">Já pagou e não atualizou? Conferir agora</button>`:''}<button class="btn line" data-a="maqEsperar">Atender outra venda enquanto espera</button><button class="btn line nao" data-a="maqCancelar">Cancelar a cobrança</button>`}</div>`}
+    ${fim?`${c.qtd>1&&c.id?`<button class="btn" data-a="maqTrocar">Cobrar na outra maquineta</button>`:''}<button class="btn ${c.qtd>1&&c.id?'line':''}" data-a="maqDeNovo">Cobrar de novo</button><button class="btn line" data-a="maqManual">Recebi de outro jeito: confirmar manualmente</button><button class="btn line" data-a="maqFechar">Voltar para a venda</button>`
+      :`${c.status==='na_maquineta'?`<button class="btn line" data-a="maqConferir">Já pagou e não atualizou? Conferir agora</button>`:''}${c.qtd>1&&c.id?`<button class="btn line ${S.trocaConf===c.id?'perigo':''}" data-a="maqTrocar">${S.trocaConf===c.id?'Toque de novo: cancelar nesta e cobrar na outra':'Esta maquineta não respondeu? Cobrar na outra'}</button>`:''}<button class="btn line" data-a="maqEsperar">Atender outra venda enquanto espera</button><button class="btn line nao" data-a="maqCancelar">Cancelar a cobrança</button>`}</div>`}
   if(S.modal==='confirmar'){const t=totais(),como=S.pags?S.pags.linhas.map(l=>(l.rot?l.rot+': ':'')+FORMAS[l.forma]+' '+brl(l.valor)).join(' + '):FORMAS[S.forma]||'';
     return `<div class="panel" style="width:min(480px,100%)"><h1>Tem certeza que quer finalizar a venda?</h1>
     <p style="margin:0;font-size:18px;color:var(--ink)"><b>O cliente já fez o pagamento?</b></p>
@@ -2010,6 +2010,11 @@ const A={
   maqDeNovo:()=>{S.cob=null;S.modal=null;if(podeFinalizar()&&usaMaq())cobrarMaq()},
   maqManual:()=>{S.cob=null;S.modal='confirmar'},
   maqFechar:()=>{S.cob=null;S.modal=null},
+  maqTrocar:()=>{const c=S.cob;if(!c||!c.id)return true;const fim=COB_FIM.includes(c.status);
+    if(!fim&&S.trocaConf!==c.id){S.trocaConf=c.id;return}S.trocaConf=null;toast('Mandando para a outra maquineta…');
+    q(sb.rpc('cobranca_trocar_maquineta',{p_id:c.id}),'Maquineta').then(r=>{if(!r||!r.id||abaDaCob(c)<0)return render();
+      c.id=r.id;c.maq=r.maquineta||c.maq;c.qtd=r.maquinetas||c.qtd;c.ini=Date.now();c.lento=false;c.status='';c.detalhe='';
+      if(abaDaCob(c)===S.aba)S.modal='maquineta';cobStatus(c,r.status,'');if(cobAtiva(c))cobLigar();toast('Cobrança enviada para a '+maqNome(c)+'.');render()});return true},
   maqEsperar:()=>{S.modal=null;toast('Esta venda fica esperando o pagamento e é registrada sozinha quando aprovar. Toque em "+ Nova" para atender o próximo cliente.')},
   maqVer:()=>{if(S.cob)S.modal='maquineta'},
   maqCancelar:()=>{const c=S.cob;if(!c||!c.id)return true;toast('Pedindo o cancelamento…');
