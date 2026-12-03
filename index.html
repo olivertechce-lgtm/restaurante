@@ -566,6 +566,90 @@ main:has(.head.cx){gap:10px;padding-top:12px}
   .venda.panel{padding:12px 12px 0}
   .head.cx p{display:none}
 }
+
+/* ==== Etapa 31 · Celular ==== */
+.somob,.mobbar{display:none}
+@media (max-width:759px){
+  /* Topo em uma linha: menu, total, fechar caixa, perfil. Indicadores pequenos embaixo. */
+  .top{flex-wrap:wrap;gap:8px;padding:8px 10px;min-height:0}
+  .top .ib{width:42px;height:42px}
+  .parcial{order:1;flex:1 1 0;min-width:0;min-height:44px;padding:4px 10px;gap:8px;margin-left:0}
+  .parcial span{display:none}.parcial strong{font-size:19px}.parcial{justify-content:center}
+  .tright{order:2;gap:6px}.tright .btn.sm{min-height:40px;padding:0 10px;font-size:12.5px}
+  .user .av{width:38px;height:38px}
+  .inds{order:5;flex:1 1 100%;border-radius:10px;overflow-x:auto;scrollbar-width:none}
+  .inds::-webkit-scrollbar{display:none}
+  .ind{padding:4px 9px;gap:6px}.ind small{display:none}.ind b{font-size:12px}
+  main{padding:10px}
+  .head{gap:8px}.head h1{font-size:22px}.head p{font-size:13.5px}
+  .panel{padding:12px;border-radius:16px}
+  /* Tabelas largas: deslizam para o lado dentro do quadro */
+  .panel table,.tw table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;white-space:nowrap}
+  .panel td,.panel th,.tw td,.tw th{white-space:nowrap !important}
+  .kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{padding:10px 12px}.kpi strong{font-size:19px}.kpi small{font-size:10.5px}
+
+  /* Caixa: uma coluna, balanças com o teclado à direita, produtos em 2 colunas */
+  main.fixo{padding-bottom:96px}
+  .folha{z-index:auto;padding:8px;border-radius:0 0 14px 14px}
+  .pdv,.folha .pdv{grid-template-columns:minmax(0,1fr);gap:10px}
+  .pdv .col{gap:10px}
+  .scales{grid-template-columns:minmax(0,1fr);gap:10px}
+  .scale{display:grid;grid-template-columns:minmax(0,1fr) minmax(138px,46%);grid-template-areas:"h t" "p t" "c t" "b t";gap:6px 10px;padding:10px 12px}
+  .scale>header{grid-area:h}.scale>.peso{grid-area:p}.scale>.calc{grid-area:c}.scale>.row{grid-area:b;align-self:end}.scale>.teclas{grid-area:t}
+  .scale header h2{font-size:16px}.scale .pill{font-size:11px}
+  .scale .peso{padding:6px 8px}.scale .peso strong{font-size:24px}.scale .peso .lbl{display:none}
+  .scale .calc>div{display:flex;align-items:baseline;gap:6px}.scale .calc dd.big{font-size:18px}.scale .calc dt{font-size:11px}
+  .scale .teclas{grid-template-columns:repeat(3,1fr);gap:4px}
+  .scale .tecla{min-height:40px;height:40px;font-size:18px}
+  .scale .row .btn{width:100%;min-height:44px;padding:0 8px;font-size:14px}
+  .prods,.quadro.pfdest .prods{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .prod{min-height:78px;padding:10px 12px}.prod b{font-size:15px}
+  .quadro{padding:10px}.quadro h3{font-size:13px}
+  .abas{gap:3px}.aba{min-height:42px;padding:4px 8px}.aba.on{min-height:48px}
+
+  /* A conta vira uma tela inteira que sobe de baixo */
+  .pdv>aside.contamob{position:fixed;inset:0;z-index:8;background:var(--soft,#f3f2f7);overflow:auto;-webkit-overflow-scrolling:touch;
+    padding:10px 10px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .22s ease-out,visibility 0s .22s}
+  .pdv>aside.contamob.on{transform:none;visibility:visible;transition:transform .22s ease-out}
+  .contamob .venda{min-height:100%}
+  .contamob .venda .lista{max-height:none}
+  .somob{display:inline-flex}
+  .vhead{flex-wrap:wrap;gap:6px}.vhead .sotab{display:none}
+  .venda .vbts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .venda .formas{grid-template-columns:repeat(3,1fr);gap:6px}.venda .forma{min-height:48px;font-size:14px}
+  .venda .tot.g strong{font-size:30px}
+  /* Barra fixa embaixo com o total */
+  .mobbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:7;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(28,26,39,.18) 40%)}
+  .mobtot{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:8px 16px;border-radius:16px;
+    background:var(--ink);color:#fff;cursor:pointer;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+  .mobbar.tem .mobtot{background:#1f8a4c}
+  .mobtot span{display:grid;gap:2px}.mobtot small{font-size:11.5px;font-weight:700;opacity:.85;text-transform:uppercase;letter-spacing:.04em}
+  .mobtot strong{font:800 22px/1 var(--display)}.mobtot b{font-size:15px;text-align:right}
+  .mobtot:disabled{opacity:.75;cursor:default}
+  .mobtot:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+  #toast{bottom:92px}
+
+  /* Produtos */
+  .pcard{grid-template-columns:56px minmax(0,1fr);padding:10px}
+  .pcard .foto-esc{grid-row:auto}
+  .pcard .plin{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 96px auto auto;gap:6px}
+  .pcard .plin select{min-width:0}
+  .pcard .ppreco{width:auto}
+  .pcard .psalvar{grid-column:1/-1;width:100%}
+  .kgrid,.pgrid{grid-template-columns:minmax(0,1fr)}
+  .pcard input,.pcard select{min-width:0}
+  .form.compacta{grid-template-columns:minmax(0,1fr)}
+  .form.compacta .btn{width:100%}
+
+  /* Financeiro e Saídas: filtros em linha que desliza, formulários em uma coluna */
+  .form{grid-template-columns:minmax(0,1fr)}
+  .row{flex-wrap:wrap}
+}
+@media (max-width:380px){
+  .scale{grid-template-columns:minmax(0,1fr) 128px}
+  .scale .tecla{min-height:38px;height:38px}
+  .tright .btn.sm{padding:0 8px;font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -1373,7 +1457,7 @@ function vendaPanel(){
   const atual=S.abas[S.aba]||{n:1},temOutra=S.abas.length>1;
   const cb=S.cob,faixa=cb?(cobAtiva(cb)?`<div class="maqfaixa"><i></i><span><b>Aguardando o pagamento na ${maqNome(cb)}</b> · ${FORMAS[cb.forma]} ${brl(cb.valor)}. A venda é registrada sozinha quando aprovar.</span><div class="row"><button class="chip sm" data-a="maqVer">Ver</button><button class="chip sm" data-a="maqCancelar">Cancelar cobrança</button></div></div>`
     :`<div class="maqfaixa fim"><span><b>O pagamento na ${maqNome(cb)} não foi concluído.</b> ${esc(cb.detalhe||'')}</span><div class="row"><button class="chip sm" data-a="maqVer">Ver opções</button></div></div>`):'';
-  return `<section class="panel venda ${S.pend?'vpend':''}">${faixa}${S.pend?`<div class="pendbar"><b>🕒 Fiado do dia · ${esc(S.pend)}</b><span>Quando ${esc(S.pend.split(' ')[0])} voltar, escolha como pagou e finalize. Se não voltar hoje, use Fiado → do mês.</span><button class="chip sm" data-a="despendurar">Tirar da espera</button></div>`:''}<div class="vhead"><h2>${S.pend?esc(S.pend):'Venda '+atual.n}</h2><button class="chip sm sotab" data-a="recAbrir" title="Enviar comprovante de uma venda já feita">🧾 Comprovante</button>${(S.cart.length||temOutra)?`<button class="chip sm ${S.abaConf?'perigo':''}" data-a="abaDescartar">${S.abaConf?'Confirmar: descartar':(S.cart.length?'Descartar venda':'Fechar aba')}</button>`:''}</div>
+  return `<section class="panel venda ${S.pend?'vpend':''}">${faixa}${S.pend?`<div class="pendbar"><b>🕒 Fiado do dia · ${esc(S.pend)}</b><span>Quando ${esc(S.pend.split(' ')[0])} voltar, escolha como pagou e finalize. Se não voltar hoje, use Fiado → do mês.</span><button class="chip sm" data-a="despendurar">Tirar da espera</button></div>`:''}<div class="vhead"><button class="chip sm somob" data-a="contaMobFechar" aria-label="Voltar aos produtos">← Produtos</button><h2>${S.pend?esc(S.pend):'Venda '+atual.n}</h2><button class="chip sm sotab" data-a="recAbrir" title="Enviar comprovante de uma venda já feita">🧾 Comprovante</button>${(S.cart.length||temOutra)?`<button class="chip sm ${S.abaConf?'perigo':''}" data-a="abaDescartar">${S.abaConf?'Confirmar: descartar':(S.cart.length?'Descartar venda':'Fechar aba')}</button>`:''}</div>
     <div class="lista">${listaCart()}</div>
     <div class="clicx"><label for="cliente">Cliente (programa de pontos)</label>
       <div class="row"><select id="cliente" data-c="cliente" style="flex:1"><option value="">Sem identificação</option>${cliOps(S.clienteId)}</select><button class="btn line sm" data-a="novoCli">Novo</button></div>
@@ -1419,7 +1503,11 @@ function vCaixa(){
           return `<div class="quadro ${esc(c)}"><h3>${esc(CATNOME[c])}</h3><div class="prods">${its.map(btn).join('')}</div></div>`};
         return CATORD.map(bloco).join('')||(pfDestaque?'<div class="empty">Os outros produtos aparecem aqui.</div>':'<div class="empty">Nenhum produto cadastrado ainda.</div>')})()}
     </section>
-  </div><aside class="col">${vendaPanel()}</aside></div></div>${f?'</div>':''}`;
+  </div><aside class="col contamob ${S.contaMob?'on':''}" ${S.contaMob?'role="dialog" aria-label="Conta da venda"':''}>${vendaPanel()}</aside></div></div>${f?'</div>':''}
+  ${(()=>{const t=totais(),T=totalCobrar(),n=S.cart.length,cob=cobAtiva(S.cob);
+    return `<div class="mobbar ${n||S.pend?'tem':''}" role="region" aria-label="Venda atual"><button class="mobtot" data-a="contaMob" ${n||S.pend||cob?'':'disabled'}>
+      <span><small>${S.pend?esc(S.pend):S.abas.length>1?'Venda '+(S.abas[S.aba]||{n:1}).n:'Venda atual'} · ${n} ${n===1?'item':'itens'}</small><strong>${brl(T)}</strong></span>
+      <b>${cob?'Pagando na maquineta…':n?'Ver conta e pagar':'Toque nos produtos'}</b></button></div>`})()}`;
 }
 function cardapioTexto(){
   const d=hoje.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});
@@ -1857,7 +1945,7 @@ function render(){
   $('#top').innerHTML=`<button class="ib" data-a="menu" aria-label="Mostrar ou esconder o menu lateral">${ico('menu')}</button>
     <div class="tinfo"><b>${hoje.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}</b><span id="clock">${hhmm(new Date())}</span></div>
     <div class="inds">${S.balancas.map(b=>`<span class="ind" title="Balança ${esc(b.nome)}: ${b.conectada?'conectada':'desconectada'}"><i class="dot ${b.conectada?'':'warn'}"></i><span><small>Balança</small><b>${esc(b.nome)}</b></span></span>`).join('')}${emTeste()?'<span class="ind"><i class="dot warn"></i><span><small>Ambiente</small><b>Teste</b></span></span>':''}<span class="ind"><i class="dot ${fa?'':'bad'}"></i><span><small>Caixa</small><b>${fa?`Aberto · Fluxo ${fa.n} · ${hhmm(fa.abertura)}`:'Fechado'}</b></span></span></div>
-    <div class="parcial ${S.cart.length?'tem':''} ${S.bump?'bump':''}" role="status"><span>${S.abas.length>1?'Venda '+(S.abas[S.aba]||{n:1}).n:'Venda atual'}<br>${(()=>{const e=S.abas.filter((a,k)=>k!==S.aba&&a.cart.length).length;return e?'+'+e+' em espera':S.cart.length+' '+(S.cart.length===1?'item':'itens')})()}</span><strong>${brl(totais().total)}</strong></div>
+    <div class="parcial ${S.cart.length?'tem':''} ${S.bump?'bump':''}" role="status" ${S.view==='caixa'&&window.innerWidth<760?'data-a="contaMob"':''}><span>${S.abas.length>1?'Venda '+(S.abas[S.aba]||{n:1}).n:'Venda atual'}<br>${(()=>{const e=S.abas.filter((a,k)=>k!==S.aba&&a.cart.length).length;return e?'+'+e+' em espera':S.cart.length+' '+(S.cart.length===1?'item':'itens')})()}</span><strong>${brl(totais().total)}</strong></div>
     <div class="tright">${fa?`<button class="btn line sm" data-a="abrirFechar">Fechar caixa</button>`:`<button class="btn sm" data-a="reabrir" data-id="${S.user.id}">${nf?'Reabrir':'Abrir'} caixa</button>`}
       <button class="user" data-a="conta" aria-label="Meu perfil: ${esc(S.user.nome)}"><span class="av">${avHtml(S.user)}</span><span class="who"><b>${esc(S.user.nome)}</b><span>${S.user.perfil} · perfil</span></span></button></div>`;
   S.bump=false;S.abaPisca=false;
@@ -1984,6 +2072,8 @@ const A={
     },e=>toast(authErr(e)));return true},
   menu:()=>{S.menu=!S.menu},
   outrosTog:()=>{S.outrosAb=!S.outrosAb},
+  contaMob:()=>{S.contaMob=true;setTimeout(()=>{const a=document.querySelector('.contamob');if(a)a.scrollTop=0},0)},
+  contaMobFechar:()=>{S.contaMob=false},
   abrirFechar:()=>{const pd=pendurados();if(pd.length){toast('Há fiado do dia pendurado ('+pd.map(a=>a.pend).join(', ')+'). Receba ou lance na conta do cliente antes de fechar o caixa.');return true}const n=abasComItens();if(n){toast(n===1?'Há 1 venda em aberto. Finalize ou descarte antes de fechar o caixa.':'Há '+n+' vendas em aberto. Finalize ou descarte antes de fechar o caixa.');return true}S.modal='fechar'},
   abaIr:e=>{if(S.enviando)return true;const k=+e.dataset.k;if(k===S.aba||!S.abas[k])return true;abaGuardar();abaCarregar(k);S.abaPisca=true;S.modal=null},
   abaNova:()=>{if(S.enviando)return true;abaGuardar();const l=S.abas.findIndex(abaLivre);
@@ -2208,6 +2298,7 @@ const A={
     S.enviando=true;render();toast('Registrando a venda…');
     q(sb.rpc('registrar_venda',{p})).then(async r=>{S.enviando=false;
       if(!r||!r.numero){await carregarBase();return render()}
+      S.contaMob=false;
       toast(`Venda nº ${r.numero} de ${brl(r.total_centavos)} registrada ${como}`+(r.conta_recebida?` · Conta: recebeu ${brl(r.conta_recebida)}`+(r.conta_restante?`, resta ${brl(r.conta_restante)}`:', quitada')+'!':'')+(troco?` · Troco ${brl(troco)}`:'')+(r.reativado?` · ${nomeC} voltou ao programa de pontos`:'')+(r.pontos_ganhos?` · ${nomeC} ganhou ${r.pontos_ganhos} pontos`:'')+(querRecibo?' · recibo no WhatsApp':'')+avisoFiado);
       if(querRecibo&&r.venda_id)q(sb.rpc('enfileirar_recibo',{p_venda:r.venda_id}),'Recibo');
       {const k=S.aba,era=S.abas[k].pend;
