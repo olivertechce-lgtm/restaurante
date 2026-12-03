@@ -568,7 +568,7 @@ main:has(.head.cx){gap:10px;padding-top:12px}
 }
 
 /* ==== Etapa 31 · Celular ==== */
-.somob,.mobbar{display:none}
+.somob,.mobbar,.vcards{display:none}
 @media (max-width:759px){
   /* Topo em uma linha: menu, total, fechar caixa, perfil. Indicadores pequenos embaixo. */
   .top{flex-wrap:wrap;gap:8px;padding:8px 10px;min-height:0}
@@ -641,8 +641,19 @@ main:has(.head.cx){gap:10px;padding-top:12px}
   .form.compacta{grid-template-columns:minmax(0,1fr)}
   .form.compacta .btn{width:100%}
 
-  /* Financeiro e Saídas: filtros em linha que desliza, formulários em uma coluna */
+  /* Financeiro e Saídas: formulários em uma coluna; vendas em cartões */
   .form{grid-template-columns:minmax(0,1fr)}
+  .form.filtros{grid-template-columns:1fr 1fr;gap:8px}.form.filtros label{font-size:12.5px}.form.filtros select{min-height:42px}.form.filtros .btn{grid-column:1/-1;min-height:40px}
+  .tw.vtab{display:none}
+  .vcards{display:grid;gap:8px}
+  .vcard{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:6px;background:#fff}
+  .vcard.comdesc{border-left:5px solid #b45309}
+  .vcard header{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.vcard header span{color:var(--muted);font-size:13px}
+  .vcard header strong{margin-left:auto;font:800 19px/1 var(--display)}
+  .vcard .vpags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .vcard .vits{font-size:13.5px}
+  .vcard footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.vcard footer small{color:var(--muted)}
+  .vcard footer span{display:flex;gap:6px}.vcard footer .btn.sm{min-height:36px}
   .row{flex-wrap:wrap}
 }
 @media (max-width:380px){
@@ -1064,10 +1075,17 @@ function vendasFin(){
   const V=S.fin.vendas,ativo=filtroAtivo(),F=S.fil;
   const sel=(k,rot,ops)=>`<div><label for="fl-${k}">${rot}</label><select id="fl-${k}" data-c="fil" data-k="${k}"><option value="">Todos</option>${ops.map(([v,t])=>`<option value="${v}" ${F[k]===v?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
   return `<section class="panel"><div class="head"><h2>Vendas do período</h2><span class="pill">${V.qtd.toLocaleString('pt-BR')} ${V.qtd===1?'venda':'vendas'}${ativo?' com esses filtros':''} · ${brl(V.soma)}</span></div>
-  <div class="form">${sel('forma','Forma de pagamento',Object.entries(FORMAS))}${sel('tipo','Tipo de pagamento',Object.entries(TIPOS))}${sel('op','Operador',S.usuarios.map(u=>[u.id,u.nome]))}${sel('cli','Cliente',[['_sem','Sem cliente identificado']].concat(S.clientes.map(c=>[c.id,c.nome])))}<button class="btn line" data-a="limparFil" ${ativo?'':'disabled'}>Limpar filtros</button></div>
-  <div class="tw"><table><thead><tr><th>Venda</th><th>${S.periodo==='diario'?'Hora':'Data e hora'}</th><th>Operador</th><th>Cliente</th><th>Itens</th><th>Parte</th><th>Forma</th><th class="n">Valor pago</th><th class="n">Total da venda</th><th></th></tr></thead><tbody>
+  <div class="form filtros">${sel('forma','Forma de pagamento',Object.entries(FORMAS))}${sel('tipo','Tipo de pagamento',Object.entries(TIPOS))}${sel('op','Operador',S.usuarios.map(u=>[u.id,u.nome]))}${sel('cli','Cliente',[['_sem','Sem cliente identificado']].concat(S.clientes.map(c=>[c.id,c.nome])))}<button class="btn line" data-a="limparFil" ${ativo?'':'disabled'}>Limpar filtros</button></div>
+  <div class="tw vtab"><table><thead><tr><th>Venda</th><th>${S.periodo==='diario'?'Hora':'Data e hora'}</th><th>Operador</th><th>Cliente</th><th>Itens</th><th>Parte</th><th>Forma</th><th class="n">Valor pago</th><th class="n">Total da venda</th><th></th></tr></thead><tbody>
     ${V.linhas.map(({v,n})=>v.pags.map((p,k)=>{const rs=`rowspan="${v.pags.length}"`;return `<tr class="${k?'cont':''} ${temDesc(v)?'comdesc':''}">${k?'':`<td ${rs}><b>#${n}</b>${v.tipo==='simples'?'':` <span class="pill warn">${TIPOS[v.tipo]}</span>`}</td><td ${rs}>${dataHora(v.ts)}</td><td ${rs}>${esc(v.opNome)}</td><td ${rs}>${esc(v.cliNome)}</td><td ${rs} style="white-space:normal;min-width:180px">${itensCel(v)}</td>`}<td>${esc(p.rot)||'Única'}</td><td>${p.forma?`<span class="pill" style="background:var(--${p.forma});color:#fff">${FORMAS[p.forma]}</span>`:'<small>—</small>'}</td><td class="n">${brl(p.valor)}</td>${k?'':`<td class="n" ${rs}><b>${brl(v.total)}</b>${temDesc(v)?`<br><span class="pill dtag">${esc(descTag(v))}</span><br><small>de ${brl(v.sub)}</small>`:''}</td><td ${rs}><div class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn line sm" data-a="recAbrir" data-id="${v.id}" data-n="${n}" data-t="${v.total}" data-cli="${v.cli||''}">Comprovante</button>${ehDono()?`<button class="btn line sm perigo" data-a="apagarVenda" data-id="${v.id}">Apagar</button>`:''}</div></td>`}</tr>`}).join('')).join('')||`<tr><td colspan="10">Nenhuma venda neste período${ativo?' com esses filtros':''}.</td></tr>`}
-  </tbody></table></div>${V.linhas.length<V.qtd?`<button class="btn line" data-a="finMais">Mostrar mais (${V.linhas.length.toLocaleString('pt-BR')} de ${V.qtd.toLocaleString('pt-BR')})</button>`:''}</section>`;
+  </tbody></table></div>
+  <div class="vcards">${V.linhas.map(({v,n})=>`<article class="vcard ${temDesc(v)?'comdesc':''}">
+    <header><b>#${n}</b><span>${dataHora(v.ts)}</span>${v.tipo==='simples'?'':`<span class="pill warn">${TIPOS[v.tipo]}</span>`}<strong>${brl(v.total)}</strong></header>
+    <div class="vpags">${v.pags.map(p=>p.forma?`<span class="pill" style="background:var(--${p.forma});color:#fff">${FORMAS[p.forma]}${v.pags.length>1?' · '+brl(p.valor):''}</span>`:'<small>—</small>').join('')}${temDesc(v)?`<span class="pill dtag">${esc(descTag(v))}</span><small>de ${brl(v.sub)}</small>`:''}</div>
+    <div class="vits">${itensCel(v)}</div>
+    <footer><small>${esc(v.opNome)}${v.cliNome?' · '+esc(v.cliNome):''}</small><span><button class="btn line sm" data-a="recAbrir" data-id="${v.id}" data-n="${n}" data-t="${v.total}" data-cli="${v.cli||''}">Comprovante</button>${ehDono()?`<button class="btn line sm perigo" data-a="apagarVenda" data-id="${v.id}">Apagar</button>`:''}</span></footer>
+  </article>`).join('')||`<div class="empty">Nenhuma venda neste período${ativo?' com esses filtros':''}.</div>`}</div>
+  ${V.linhas.length<V.qtd?`<button class="btn line" data-a="finMais">Mostrar mais (${V.linhas.length.toLocaleString('pt-BR')} de ${V.qtd.toLocaleString('pt-BR')})</button>`:''}</section>`;
 }
 function fluxosFin(){
   const fs=S.fin.fluxos;
@@ -1581,6 +1599,7 @@ function vRelatorios(){
     <div class="kpi" style="background-color:#b45309"><span class="lbl">Descontos dados</span><strong>${brl(S.fin.vendas.descontos||0)}</strong></div>
     <div class="kpi" style="background-color:var(--fiado)"><span class="lbl">Recebido de fiado</span><strong>${brl(Number((S.fin.receb||{}).total||0))}</strong></div>
   </div>
+  ${vendasFin()}
   ${S.periodo==='semanal'?`<section class="panel"><h2>Dia a dia</h2>${planilha()}</section>`:''}
   <div class="grid2">
     <section class="panel ${linha?'larga':''}"><h2>Faturamento por ${I.por} (R$)</h2>${grafico}</section>
@@ -1598,7 +1617,6 @@ function vRelatorios(){
       :'<div class="empty">Nenhuma saída lançada neste período.</div>'}
       <button class="btn line sm" data-a="ir" data-v="saidas">Lançar uma saída</button></section>
   </div>
-  ${vendasFin()}
   ${fluxosFin()}
   <section class="panel"><div class="head"><h2>Registro de atividades</h2><button class="chip" data-a="verLog">${S.logAberto?'Esconder':'Mostrar'} (${F.log.length})</button></div>
   ${S.logAberto?`<div class="tw"><table><thead><tr><th>${S.periodo==='diario'?'Hora':'Data e hora'}</th><th>Quem fez</th><th>O que aconteceu</th>${ehDono()?'<th></th>':''}</tr></thead><tbody>
