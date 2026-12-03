@@ -531,7 +531,8 @@ main:has(.head.cx){gap:10px;padding-top:12px}
   /* A conta não rola: o dedo em cima dela rola o lado esquerdo. Só a lista de itens rola, se for grande. */
   main.fixo .venda{flex:1 1 auto;min-height:0;overflow:hidden}
   main.fixo .venda.rola{overflow:auto;-webkit-overflow-scrolling:touch}
-  main.fixo .venda .lista{flex:0 1 auto;min-height:64px;overflow:auto;overscroll-behavior:contain}
+  main.fixo .venda .lista{flex:0 1 auto;min-height:184px;overflow:auto;overscroll-behavior:contain}
+  main.fixo .venda .cart{gap:5px}main.fixo .venda .cart li{padding:6px 10px;border-radius:12px}main.fixo .venda .cart li.gh{padding:4px 4px 0}
   main.fixo .venda .row .btn.sm{min-height:42px;padding:0 10px;font-size:13.5px}
   .sotab{display:none}
   main.fixo .venda .fim{position:static;margin:0;padding:4px 0 12px}
@@ -550,7 +551,7 @@ main:has(.head.cx){gap:10px;padding-top:12px}
   .scale .row .btn{width:100%;min-height:46px;padding:0 10px;font-size:15px}
 }
 @media (min-width:760px){.quadro.pfdest .prod{min-height:84px}}
-@media (min-width:760px) and (max-width:1280px){
+@media (min-width:760px) and (max-width:1280px),(min-width:760px) and (max-height:900px){
   main{padding:10px 12px}
   main.fixo .head.cx{display:none}
   .top .who{display:none}
@@ -558,8 +559,10 @@ main:has(.head.cx){gap:10px;padding-top:12px}
   .venda.panel{gap:8px}
   .clicx>label{display:none}
   .venda .vbts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  .venda .vbts .btn.sm{min-height:44px;padding:0 4px;font-size:12.5px;line-height:1.15}
-  .venda .formas{gap:6px}.venda .forma{min-height:46px;font-size:14px}
+  .venda .vbts .btn.sm{min-height:36px;height:36px;padding:0 4px;font-size:12.5px;line-height:1.1}
+  .venda .formas{gap:6px}.venda .forma{min-height:42px;font-size:14px}
+  .venda .vhead{min-height:0}.venda .vhead h2{font-size:17px}
+  main.fixo .venda .fim{padding:2px 0 10px}main.fixo .venda .fim .btn.big,main.fixo #finalizar{min-height:54px}
   .venda .tot.g strong{font-size:30px}
   .dvbtns .chip.sm{min-height:34px}
   .folha{padding:10px}
@@ -567,6 +570,8 @@ main:has(.head.cx){gap:10px;padding-top:12px}
   .head.cx p{display:none}
 }
 
+/* Botões Receber conta, Valor avulso, Dividir e Misto mais baixos */
+.venda .vbts .btn.sm,.venda .vbts+.row .btn.sm{min-height:36px;height:36px;padding-top:0;padding-bottom:0;font-size:13px}
 /* ==== Etapa 31 · Celular ==== */
 .somob,.mobbar,.vcards{display:none}
 @media (max-width:759px){
