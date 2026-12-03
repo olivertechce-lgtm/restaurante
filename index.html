@@ -457,10 +457,13 @@ tr.comdesc td{background:#fff3df}
 .quadro h3{color:var(--qc,var(--ink));font-size:15px;letter-spacing:.02em;text-transform:uppercase}
 .quadro.prato{--qc:#5f6f2a}.quadro.doce{--qc:var(--doce)}.quadro.bebida{--qc:var(--bebida)}
 .pf{--c:#5f6f2a}.prod.prato{--c:#5f6f2a}.prod.doce{--c:var(--doce)}.prod.bebida{--c:var(--bebida)}
-/* Foto do botão: a imagem tem o tamanho do botão e o centro dela fica no canto inferior direito.
-   Aparece só o quarto de cima e da esquerda da foto, dentro do botão. */
-.comfoto::after{content:'';position:absolute;left:50%;top:50%;width:100%;height:100%;background:var(--foto) center/contain no-repeat;
-  clip-path:inset(0 50% 50% 0 round 0 0 16px 0);-webkit-clip-path:inset(0 50% 50% 0 round 0 0 16px 0);pointer-events:none;z-index:0}
+/* Foto do botão: a imagem tem o tamanho do botão, com o centro perto do canto inferior direito
+   (deslocado um pouco para cima e para a esquerda, para o item não ficar tão cortado).
+   As bordas da foto se misturam com a cor do botão (degradê e transparência). */
+.comfoto::after{content:'';position:absolute;left:28%;top:26%;width:100%;height:100%;
+  background:radial-gradient(closest-side circle at 50% 50%,rgba(0,0,0,0) 45%,var(--c) 100%) center/contain no-repeat,var(--foto) center/contain no-repeat;
+  -webkit-mask-image:linear-gradient(115deg,transparent 4%,#000 34%);mask-image:linear-gradient(115deg,transparent 4%,#000 34%);opacity:.95;
+  clip-path:inset(0 28% 26% 0 round 0 0 16px 0);-webkit-clip-path:inset(0 28% 26% 0 round 0 0 16px 0);pointer-events:none;z-index:0}
 .comfoto>b,.comfoto>span:not(.qt),.comfoto>small,.comfoto>strong,.comfoto>em{position:relative;z-index:1}.comfoto .qt{z-index:2}
 .prod.sel,.pf.sel{outline:3px solid #fff;outline-offset:-7px;box-shadow:0 0 0 4px var(--op,var(--ink))}
 .folha .pdv{align-items:start}
@@ -510,10 +513,10 @@ main:has(.head.cx){gap:10px;padding-top:12px}
 /* ==== Etapa 30 · Caixa para iPad: tudo ao alcance de um toque ==== */
 /* Outros itens recolhido */
 .outros{gap:10px}
-.outros-cab{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-height:48px;width:100%}
-.outros-cab h2{margin:0}.outros-cab small{color:var(--muted);flex:1}.outros-cab i{font-style:normal;font-size:20px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--soft)}
+.outros-cab{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-height:44px;width:100%}
+.outros-cab h3{margin:0}.outros-cab small{color:var(--muted);flex:1;font-weight:600}.outros-cab i{font-style:normal;font-size:20px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--soft)}
 .outros-cab:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:12px}
-.outros:not(.ab){padding-top:8px;padding-bottom:8px}
+.quadro.recolhe:not(.ab){padding-top:6px;padding-bottom:6px}
 /* Menu por cima até 1280px (iPad deitado): a tela do Caixa fica inteira */
 @media (min-width:981px) and (max-width:1280px){
   .app{grid-template-columns:minmax(0,1fr)}
@@ -534,17 +537,19 @@ main:has(.head.cx){gap:10px;padding-top:12px}
   main.fixo .venda .fim{position:static;margin:0;padding:4px 0 12px}
   /* Balanças deitadas: dados à esquerda, teclado à direita */
   .scales{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
-  .scale{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,48%);grid-template-areas:"h t" "p t" "c t" "b t";gap:6px 12px;padding:12px 14px;align-content:start}
+}
+@media (min-width:520px){
+  .scale{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,46%);grid-template-areas:"h t" "p t" "c t" "b t";gap:6px 12px;padding:12px 14px;align-content:start}
   .scale>header{grid-area:h}.scale>.peso{grid-area:p}.scale>.calc{grid-area:c}.scale>.row{grid-area:b;align-self:end}.scale>.teclas{grid-area:t}
   .scale header h2{font-size:17px}.scale .pill{font-size:12px}
   .scale header{gap:4px 8px}
   .scale .peso{padding:6px 10px}.scale .peso strong{font-size:28px}.scale .peso .lbl{display:none}
   .scale .calc>div{display:flex;align-items:baseline;gap:8px}.scale .calc dd.big{font-size:21px}.scale .calc dt{font-size:12px}
   .scale .teclas{grid-template-columns:repeat(3,1fr);gap:5px}
-  .scale .tecla{min-height:38px;height:38px;font-size:18px}
+  .scale .tecla{min-height:42px;height:42px;font-size:19px}
   .scale .row .btn{width:100%;min-height:46px;padding:0 10px;font-size:15px}
-  .quadro.pfdest .prod{min-height:84px}
 }
+@media (min-width:760px){.quadro.pfdest .prod{min-height:84px}}
 @media (min-width:760px) and (max-width:1280px){
   main{padding:10px 12px}
   main.fixo .head.cx{display:none}
@@ -673,11 +678,11 @@ const prodFoco=()=>S.produtos.find(p=>p.id===S.foco);
 const balComida=()=>S.balancas.find(b=>b.grupo==='comida')||S.balancas[0];
 const balAcai=()=>S.balancas.find(b=>b.grupo==='acai')||S.balancas[1]||S.balancas[0];
 // A ordem do Tab: balanças primeiro, depois os produtos em destaque e os demais.
-const CATORD=['prato','bebida','doce'],CATNOME={prato:'Pratos',doce:'Sobremesas',bebida:'Bebidas'};
+const CATORD=['bebida','prato','doce'],CATNOME={prato:'Pratos',doce:'Sobremesas',bebida:'Bebidas'};
 const catPos=c=>{const i=CATORD.indexOf(c);return i<0?CATORD.length:i};
 const ehPF=p=>p.cat==='prato'&&/^prato feito/i.test((p.nome||'').trim());
 const prodsOrd=()=>S.produtos.slice().sort((a,b)=>catPos(a.cat)-catPos(b.cat)||(ehPF(b)-ehPF(a))||a.nome.localeCompare(b.nome,'pt',{numeric:true}));
-const focoLista=()=>S.balancas.map(b=>b.id).concat(prodsOrd().map(p=>p.id));
+const focoLista=()=>{const ps=prodsOrd();return S.balancas.map(b=>b.id).concat(ps.filter(ehPF).map(p=>p.id),ps.filter(p=>!ehPF(p)).map(p=>p.id))};
 function focoProx(){const L=focoLista();if(!L.length)return '';const i=L.indexOf(S.foco);return L[(i+1)%L.length]}
 function focoAnt(){const L=focoLista();if(!L.length)return '';const i=L.indexOf(S.foco);return L[(i-1+L.length)%L.length]}
 function focoBal(){const c=balComida(),a=balAcai();if(!c||!a)return c?c.id:'';return S.foco===c.id?a.id:c.id}
@@ -1405,11 +1410,14 @@ function vCaixa(){
   ${aviso}
   ${f?`<div class="pasta">${abasHtml()}<div class="folha ${S.abaPisca?'piscar':''}">`:'<div class="folha">'}<div class="pdv"><div class="col"><div class="scales">${S.balancas.map(scaleCard).join('')}</div>
     ${pfDestaque}
-    <section class="panel outros ${S.outrosAb?'ab':''}">${(()=>{const n=S.cart.filter(i=>i.grupo==='produto'&&!pfs.some(p=>p.id===i.src)).length,q=prodsOrd().filter(p=>!ehPF(p)).length;
-      return `<button class="outros-cab" data-a="outrosTog" aria-expanded="${S.outrosAb?'true':'false'}"><h2>Outros itens</h2><small>${q} ${q===1?'item':'itens'} · bebidas e sobremesas</small>${n?`<span class="pill ok">${n} na venda</span>`:''}<i aria-hidden="true">${S.outrosAb?'▴':'▾'}</i></button>`})()}
-      ${!S.outrosAb?'':(()=>{const ps=prodsOrd();const bloco=(c,nome)=>{const its=ps.filter(p=>(catPos(p.cat)===catPos(c))&&!(c==='pf'?false:ehPF(p))).concat(c==='pf'?ps.filter(ehPF):[]);if(!its.length)return '';
-        return `<div class="quadro ${c==='pf'?'prato pfdest':esc(c)}"><h3>${esc(nome)}</h3><div class="prods">${its.map(p=>`<button class="prod ${p.cat} ${S.foco===p.id?'sel':''} ${p.imagem?'comfoto':''}" ${p.imagem?`style="--foto:url('${esc(p.imagem)}')"`:''} data-a="addProd" data-id="${p.id}" ${f?'':'disabled'}>${badge(p.id,true)}<b>${esc(p.nome)}</b><span>${brl(p.preco)}</span></button>`).join('')}</div></div>`};
-        return CATORD.map(c=>bloco(c,CATNOME[c])).join('')||(pfDestaque?'<div class="empty">Os outros produtos aparecem aqui.</div>':'<div class="empty">Nenhum produto cadastrado ainda.</div>')})()}
+    <section class="panel outros">
+      ${(()=>{const ps=prodsOrd();const btn=p=>`<button class="prod ${p.cat} ${S.foco===p.id?'sel':''} ${p.imagem?'comfoto':''}" ${p.imagem?`style="--foto:url('${esc(p.imagem)}')"`:''} data-a="addProd" data-id="${p.id}" ${f?'':'disabled'}>${badge(p.id,true)}<b>${esc(p.nome)}</b><span>${brl(p.preco)}</span></button>`;
+        const bloco=c=>{const its=ps.filter(p=>catPos(p.cat)===catPos(c)&&!ehPF(p));if(!its.length)return '';
+          // Pratos avulsos (ovo cozido etc.): ficam recolhidos, só com o nome; um toque abre os botões.
+          if(c==='prato'){const n=S.cart.filter(i=>its.some(p=>p.id===i.src)).length;
+            return `<div class="quadro prato recolhe ${S.outrosAb?'ab':''}"><button class="outros-cab" data-a="outrosTog" aria-expanded="${S.outrosAb?'true':'false'}"><h3>Outros itens</h3><small>${S.outrosAb?'':esc(its.map(p=>p.nome).join(' · '))}</small>${n?`<span class="pill ok">${n} na venda</span>`:''}<i aria-hidden="true">${S.outrosAb?'▴':'▾'}</i></button>${S.outrosAb?`<div class="prods">${its.map(btn).join('')}</div>`:''}</div>`}
+          return `<div class="quadro ${esc(c)}"><h3>${esc(CATNOME[c])}</h3><div class="prods">${its.map(btn).join('')}</div></div>`};
+        return CATORD.map(bloco).join('')||(pfDestaque?'<div class="empty">Os outros produtos aparecem aqui.</div>':'<div class="empty">Nenhum produto cadastrado ainda.</div>')})()}
     </section>
   </div><aside class="col">${vendaPanel()}</aside></div></div>${f?'</div>':''}`;
 }
@@ -2348,7 +2356,7 @@ document.addEventListener('keydown',ev=>{
   if(al&&(al.tagName==='INPUT'||al.tagName==='SELECT'||al.tagName==='TEXTAREA'||al.isContentEditable))return;
   if(!fxAberto(S.user.id)||!S.balancas.length)return;
   focoValido();const s=balFoco(),pr=prodFoco();
-  if(ev.key==='Tab'){ev.preventDefault();S.foco=ev.shiftKey?focoAnt():focoProx();{const p=S.produtos.find(x=>x.id===S.foco);if(p&&!ehPF(p))S.outrosAb=true}S.rolarFoco=true;return render()}
+  if(ev.key==='Tab'){ev.preventDefault();S.foco=ev.shiftKey?focoAnt():focoProx();{const p=S.produtos.find(x=>x.id===S.foco);if(p&&p.cat==='prato'&&!ehPF(p))S.outrosAb=true}S.rolarFoco=true;return render()}
   if(ev.key>='0'&&ev.key<='9'){const b=s||balComida();if(!b)return;ev.preventDefault();
     S.foco=b.id;b.bruto=Math.min(99999,(b.bruto||0)*10+(+ev.key));return render()}
   if(ev.key==='Backspace'){ev.preventDefault();
