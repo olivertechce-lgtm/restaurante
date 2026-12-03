@@ -1469,7 +1469,7 @@ function vendaPanel(){
   else if(S.forma==='fiado')pg=`<div class="note">${brl(t.total)} fica <b>fiado</b> no nome do cliente. Quando ele pagar, receba na lista de fiados do Financeiro.</div>`;
   else if(S.forma==='vale'&&!usaMaq())pg=`<div class="note"><b>Vale em maquininha externa.</b> Passe ${brl(T)} no cartão de vale na outra maquininha e finalize quando aprovar. A venda fica marcada como voucher de maquininha externa.</div>`;
   else if(usaMaq())pg=maqPaga()?`<div class="note" style="color:var(--ok)"><b>Pagamento já aprovado na maquineta.</b> Toque em finalizar para registrar a venda. Não será cobrado de novo.</div>`
-    :`<div class="note">Ao finalizar, ${brl(T)} vai direto para a maquineta no ${FORMAS[S.forma].toLowerCase()}. A venda é registrada sozinha quando o pagamento aprovar.</div>`;
+    :'';
   else if(S.forma==='pix')pg=`<div class="note">Receba o Pix de ${brl(T)} e finalize quando o pagamento cair.</div>`;
   else if(S.forma)pg=`<div class="note">Passe ${brl(T)} na maquininha no ${FORMAS[S.forma].toLowerCase()} e finalize quando aprovar.</div>`;
   const atual=S.abas[S.aba]||{n:1},temOutra=S.abas.length>1;
