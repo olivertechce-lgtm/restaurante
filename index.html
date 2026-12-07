@@ -570,6 +570,12 @@ main:has(.head.cx){gap:10px;padding-top:12px}
   .head.cx p{display:none}
 }
 
+/* Lista de clientes para tocar (fiado) */
+.clipick{display:grid;gap:6px;max-height:min(300px,40vh);overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;padding:6px;background:var(--soft)}
+.cliop{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:2px;padding:10px 12px;min-height:48px;border-radius:10px;background:#fff;border:2px solid transparent}
+.cliop b{font-size:15.5px}.cliop small{color:var(--muted);font-size:12.5px}
+.cliop.on{border-color:var(--ok);background:#ecf8f0}
+.cliop:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 /* Botões Receber conta, Valor avulso, Dividir e Misto mais baixos */
 .venda .vbts .btn.sm,.venda .vbts+.row .btn.sm{min-height:36px;height:36px;padding-top:0;padding-bottom:0;font-size:13px}
 /* ==== Etapa 31 · Celular ==== */
@@ -922,11 +928,14 @@ function modalHtml(fa){
     <button class="btn line fdop" data-a="fiadoMes"><b>Fiado do mês</b><small>Vai para a conta do cliente cadastrado e é paga depois, em "Fechar conta".</small></button>
     <button class="btn line" data-a="cancelar">Voltar</button></div>`}
   if(S.modal==='fiadoDia')return `<div class="panel" style="width:min(480px,100%)"><h1>Fiado do dia</h1>
-    <div><label for="fd-nome">Nome de quem vai pagar depois</label><input type="text" id="fd-nome" list="fd-lista" maxlength="40" autocomplete="off" placeholder="Escolha um cliente ou digite um nome" value="${esc(S.fdNome||'')}"><datalist id="fd-lista">${S.clientes.map(c=>`<option value="${esc(c.nome)}"></option>`).join('')}</datalist></div>
+    <div><label for="fd-nome">Nome de quem vai pagar depois</label><input type="text" id="fd-nome" maxlength="40" autocomplete="off" autocorrect="off" placeholder="Toque num cliente ou digite um nome" value="${esc(S.fdNome||'')}"></div>
+    <div class="clipick" id="fd-sug" role="listbox" aria-label="Clientes">${cliPicker('fd',null,S.fdNome)}</div>
     <div class="note">A venda sai da tela e fica numa aba com esse nome. Uma venda nova, em branco, abre para o próximo cliente.</div>
     <div class="row"><button class="btn line" data-a="cancelar">Voltar</button><button class="btn" data-a="pendurar">Pendurar venda</button></div></div>`;
   if(S.modal==='fiadoMes'){const t=totais();return `<div class="panel" style="width:min(480px,100%)"><h1>Fiado do mês</h1>
-    ${S.clientes.length?`<div><label for="fm-cli">Cliente da conta</label><select id="fm-cli"><option value="">Escolha o cliente</option>${cliOps(S.clienteId)}</select></div>
+    ${S.clientes.length?`<div><label for="fm-busca">Cliente da conta</label><input type="text" id="fm-busca" autocomplete="off" autocorrect="off" placeholder="Buscar pelo nome ou telefone" value="${esc(S.fmBusca||'')}"><input type="hidden" id="fm-cli" value="${esc(S.fmCli||'')}"></div>
+    ${S.fmCli?`<div class="note" style="color:var(--ok)">Cliente escolhido: <b>${esc((S.clientes.find(c=>c.id===S.fmCli)||{}).nome||'')}</b></div>`:''}
+    <div class="clipick" id="fm-sug" role="listbox" aria-label="Clientes">${cliPicker('fm',S.fmCli,S.fmBusca)}</div>
     <button class="btn line sm" data-a="cadAbrir" data-volta="fiadoMes">+ Cadastrar cliente novo</button>
     <div class="note">${brl(t.total)} entra na conta do cliente.</div>
     <div class="row"><button class="btn line" data-a="cancelar">Voltar</button><button class="btn" data-a="lancarConta">Lançar na conta</button></div>`
@@ -1455,6 +1464,12 @@ function fiadosClientes(){const pd=pendurados(),L=(S.fiadosCli||[]).filter(x=>!x
           <div class="row" style="align-items:center"><input type="text" inputmode="numeric" data-m data-rp="${x.id}" aria-label="Valor recebido de ${esc(x.nome)}" placeholder="0,00" value="${esc((S.rp||{})[x.id]||'')}" style="max-width:150px;min-height:44px">
           ${['pix','dinheiro','debito','credito','vale'].map(f=>`<button class="chip ${S.rpConf===(x.id+f)?'perigo':''}" data-a="fcParcial" data-id="${x.id}" data-f="${f}">${S.rpConf===(x.id+f)?'Confirmar: '+FORMAS[f]:FORMAS[f]}</button>`).join('')}</div></div>`:''}<div class="fcfecha"><b>Fechar conta de ${brl(x.v)}</b><span>Como ${esc(x.nome.split(' ')[0])} pagou?</span><div class="row">${['pix','dinheiro','debito','credito','vale'].map(f=>`<button class="chip ${S.fcConf===(x.id+f)?'perigo':''}" data-a="fcFechar" data-id="${x.id}" data-f="${f}">${S.fcConf===(x.id+f)?'Confirmar: '+FORMAS[f]:FORMAS[f]}</button>`).join('')}</div></div>`:''}</div>`}).join('')}</div>`:'<p style="margin:0">Nenhum cliente com fiado em conta.</p>'}
   </section>`}
+const semAc=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+/* Lista de clientes para tocar (o iPad não mostra datalist). modo: 'fd' fiado do dia, 'fm' fiado do mês */
+function cliPicker(modo,sel,busca){const q=semAc(busca).trim(),d=String(busca||'').replace(/\D/g,'');
+  const l=S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).filter(c=>!q||semAc(c.nome+' '+(c.empresa||'')).includes(q)||(d.length>=3&&String(c.fone||'').replace(/\D/g,'').includes(d)));
+  return l.slice(0,60).map(c=>`<button type="button" class="cliop ${c.id===sel?'on':''}" data-a="cpEsc" data-modo="${modo}" data-id="${c.id}"><b>${esc(c.nome)}</b><small>${c.empresa?esc(c.empresa)+' · ':''}${esc(c.fone||'')}${S.fiadoAb[c.id]?' · deve '+brl(S.fiadoAb[c.id]):''}</small></button>`).join('')
+    ||`<div class="empty" style="padding:12px">${q?'Nenhum cliente com esse nome.'+(modo==='fd'?' Pode pendurar com o nome digitado.':''):'Nenhum cliente cadastrado.'}</div>`}
 const cliOps=sel=>S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.nome)}${c.empresa?' · '+esc(c.empresa):''} · ${esc(c.fone)}</option>`).join('');
 function favPrevia(t){const n=S.neg,d=new Date(),ct=[n.end?'📍 '+n.end:'',n.foneBonito?'📞 '+n.foneBonito:''].filter(Boolean).join('\n');
   return (t||'').replace(/\{nome\}/g,'Maria').replace(/\{restaurante\}/g,nomeNeg()).replace(/\{valor\}/g,'R$ 32,50')
@@ -2134,7 +2149,8 @@ const A={
   resgate:()=>{S.resgate=!S.resgate;S.pags=null},
   forma:e=>{if(S.rconta&&(e.dataset.f==='fiado'||e.dataset.f==='saldo')){toast('Recebendo a conta junto, escolha dinheiro, Pix, cartão ou vale.');return true}if(e.dataset.f==='fiado'){if(!S.cart.length){toast('Adicione os itens antes de escolher o fiado.');return true}S.fdNome='';S.modal='fiadoTipo';return}S.forma=e.dataset.f;S.pags=null},
   fiadoDia:()=>{const a=S.abas[S.aba];S.fdNome=a&&a.pend?a.pend:(S.clienteId?(S.clientes.find(c=>c.id===S.clienteId)||{}).nome||'':'');S.modal='fiadoDia'},
-  fiadoMes:()=>{S.modal='fiadoMes'},
+  fiadoMes:()=>{S.fmCli=S.clienteId||'';S.fmBusca='';S.modal='fiadoMes'},
+  cpEsc:e=>{const c=S.clientes.find(x=>x.id===e.dataset.id);if(!c)return true;if(e.dataset.modo==='fd'){S.fdNome=c.nome}else{S.fmCli=c.id}},
   pendurar:()=>{const nome=($('#fd-nome').value||'').trim().replace(/\s+/g,' ');if(!nome){toast('Digite o nome de quem vai pagar depois.');return true}
     if(S.abas.filter(a=>a.pend).length>=MAX_PEND){toast('Muitos fiados do dia pendurados. Receba algum antes.');return true}
     // O cliente da venda passa a ser quem foi digitado: um cadastrado com esse nome, ou ninguém.
@@ -2251,7 +2267,7 @@ const A={
     const dv=($('#cc-dia')||{}).value,dia=dv?+dv:null;
     const volta=S.cadVolta;q(sb.rpc('cliente_cadastrar',{p_nome:n,p_empresa:em,p_telefone:f}),'Cliente').then(async r=>{if(r&&r.id){if(dia)await q(sb.rpc('cliente_dia_pagamento',{p_cliente:r.id,p_dia:dia}),'Dia de pagamento');await carregarBase();
       toast(r.novo?r.nome+' cadastrado.':'Cadastro de '+r.nome+' atualizado.');
-      if(volta==='fiadoMes'&&S.view==='caixa'){S.clienteId=r.id;S.resgate=false;S.modal='fiadoMes'}else S.modal=null}render()});return true},
+      if(volta==='fiadoMes'&&S.view==='caixa'){S.clienteId=r.id;S.fmCli=r.id;S.resgate=false;S.modal='fiadoMes'}else S.modal=null}render()});return true},
   favMarc:e=>{const t=$('#fav-txt');if(!t)return true;const k='{'+e.dataset.k+'}',a=t.selectionStart??t.value.length,b=t.selectionEnd??a;
     t.value=t.value.slice(0,a)+k+t.value.slice(b);t.focus();t.selectionStart=t.selectionEnd=a+k.length;S.fav.texto=t.value;$('#fav-previa').textContent=favPrevia(t.value);return true},
   favPadrao:()=>{const t=$('#fav-txt');t.value='Olá, {nome}! 😊\n\nPassando para avisar que uma compra no *{restaurante}* no valor de *{valor}* foi adicionada à sua conta em {data}, às {hora}.\n\nQualquer dúvida, é só chamar. Obrigado pela preferência!';S.fav.texto=t.value;$('#fav-previa').textContent=favPrevia(t.value);return true},
@@ -2435,6 +2451,8 @@ const avisoTrava=()=>toast('Esta venda está esperando o pagamento na '+maqNome(
 document.addEventListener('click',ev=>{{const t=ev.target.closest&&ev.target.closest('[data-a]');if(t&&TRAVA.includes(t.dataset.a)&&travada()){avisoTrava();return}}if(S.menu&&window.innerWidth<=1280&&!ev.target.closest('nav')&&!ev.target.closest('[data-a="menu"]')){S.menu=false;render();return}const e=ev.target.closest('[data-a]');if(!e||e.disabled)return;const keep=A[e.dataset.a](e);if(!keep)render()});
 document.addEventListener('change',ev=>{const e=ev.target.closest('[data-c]');if(!e)return;if((e.dataset.c==='cliente'||e.dataset.c==='recibo')&&travada()){avisoTrava();render();return}C[e.dataset.c](e);render()});
 document.addEventListener('input',ev=>{const t=ev.target;
+  if(t&&t.id==='fd-nome'){S.fdNome=t.value;const b=$('#fd-sug');if(b)b.innerHTML=cliPicker('fd',null,t.value);return}
+  if(t&&t.id==='fm-busca'){S.fmBusca=t.value;const b=$('#fm-sug');if(b)b.innerHTML=cliPicker('fm',S.fmCli,t.value);return}
   if(S.rc&&t.dataset&&t.dataset.rc){const d=t.value.replace(/\D/g,'');t.value=d?num(parseInt(d,10)):'';S.rc[t.dataset.rc]=t.value;
     const tot=rcAbertos().reduce((a,x)=>a+Number(x.valor),0),v=parseMoney(S.rc.valor),b=document.querySelector('[data-a="rcReceber"]');
     if(b){b.disabled=S.rc.enviando||!v||!S.rc.forma||v>tot;b.textContent=v>tot?'Valor maior que a conta':'Receber '+(v?brl(v):'')}
