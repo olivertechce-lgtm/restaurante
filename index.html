@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" id="vp" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- Abre em tela cheia, como app, quando adicionado à Tela de Início do iPad/iPhone -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -570,6 +570,9 @@ main:has(.head.cx){gap:10px;padding-top:12px}
   .head.cx p{display:none}
 }
 
+/* Sem zoom no iPad: nem pinça, nem dois toques. Só rolar com o dedo. */
+html,body,body *{touch-action:pan-x pan-y}
+#crop-cv{touch-action:none}
 /* Lista de clientes para tocar (fiado) */
 .clipick{display:grid;gap:6px;max-height:min(300px,40vh);overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;padding:6px;background:var(--soft)}
 .cliop{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:2px;padding:10px 12px;min-height:48px;border-radius:10px;background:#fff;border:2px solid transparent}
@@ -2450,6 +2453,15 @@ const travada=()=>cobAtiva(S.cob)&&S.view==='caixa';
 const avisoTrava=()=>toast('Esta venda está esperando o pagamento na '+maqNome(S.cob)+'. Toque em "+ Nova" para outra venda, ou cancele a cobrança.');
 document.addEventListener('click',ev=>{{const t=ev.target.closest&&ev.target.closest('[data-a]');if(t&&TRAVA.includes(t.dataset.a)&&travada()){avisoTrava();return}}if(S.menu&&window.innerWidth<=1280&&!ev.target.closest('nav')&&!ev.target.closest('[data-a="menu"]')){S.menu=false;render();return}const e=ev.target.closest('[data-a]');if(!e||e.disabled)return;const keep=A[e.dataset.a](e);if(!keep)render()});
 document.addEventListener('change',ev=>{const e=ev.target.closest('[data-c]');if(!e)return;if((e.dataset.c==='cliente'||e.dataset.c==='recibo')&&travada()){avisoTrava();render();return}C[e.dataset.c](e);render()});
+/* Trava de zoom para iPads mais antigos, que não respeitam só o CSS */
+(function(){const nao=e=>{e.preventDefault()};
+  ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,nao,{passive:false}));
+  document.addEventListener('touchmove',e=>{if(e.scale!==undefined&&e.scale!==1)e.preventDefault()},{passive:false});
+  // Se algum zoom escapar (ex.: ao tocar num campo), volta ao tamanho normal quando o campo perde o foco.
+  const vp=document.getElementById('vp'),base=vp?vp.getAttribute('content'):'';
+  const volta=()=>{if(!vp||!window.visualViewport||window.visualViewport.scale<=1.01)return;vp.setAttribute('content',base+', ');setTimeout(()=>vp.setAttribute('content',base),60)};
+  document.addEventListener('focusout',()=>setTimeout(volta,120));window.addEventListener('orientationchange',()=>setTimeout(volta,300));
+})();
 document.addEventListener('input',ev=>{const t=ev.target;
   if(t&&t.id==='fd-nome'){S.fdNome=t.value;const b=$('#fd-sug');if(b)b.innerHTML=cliPicker('fd',null,t.value);return}
   if(t&&t.id==='fm-busca'){S.fmBusca=t.value;const b=$('#fm-sug');if(b)b.innerHTML=cliPicker('fm',S.fmCli,t.value);return}
