@@ -623,6 +623,9 @@ html,body,body *{touch-action:pan-x pan-y}
 .cp-med{display:inline-block;justify-self:start;font-weight:800;font-size:13.5px;line-height:1.2;color:var(--ink);background:#fff3c4;border-radius:6px;padding:2px 7px}
 .cp-sugtx small{max-width:none;width:auto;justify-self:start;text-align:left;white-space:normal;font-size:12px}
 .cp-sugtx{justify-items:start;text-align:left}
+#cp-sug,#cp-supsug{max-height:none;overflow:visible;overscroll-behavior:auto}
+#cp-nome,#cp-sup{scroll-margin-top:44px}
+main{padding-bottom:calc(24px + var(--kb,0px))}
 .cp-ck b{white-space:normal;overflow:visible;text-overflow:clip}
 .cp-escolhido b,.cp-est header b,.cp-pcab b,.cpf header b{white-space:normal;word-break:normal;overflow-wrap:anywhere}
 .dica-app{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.dica-app>span{flex:1;min-width:220px;line-height:1.4}
@@ -2169,7 +2172,7 @@ function cpItemForm(){const c=CP(),f=c.f,i=f.insumo&&cpIns(f.insumo),k=cpCalc(),
       ${i.ultimo?`<small class="cp-dica">Última compra: ${i.ultimo.qtd.toLocaleString('pt-BR')} × ${esc(i.ultimo.embalagem)} por ${brl(i.ultimo.valor)}</small>`:''}`
     :`<div><label for="cp-nome">Produto</label><input type="text" id="cp-nome" data-cp="nome" autocomplete="off" autocorrect="off" placeholder="Ex.: arroz, coca-cola, carne de sol" value="${esc(f.nome||'')}"></div>
       <div class="clipick" id="cp-sug" role="listbox" aria-label="Produtos" ${f.nome&&!f.novo?'':'hidden'}>${f.novo?'':cpSugIns(f.nome||'')}</div>
-      ${f.novo?`<div class="form cp-novo"><div><label for="cp-esp">Especificação</label><input type="text" id="cp-esp" data-cp="esp" maxlength="60" placeholder="Ex.: zero, lata 350 ml, tipo 1" value="${esc(f.esp||'')}"></div>
+      ${f.novo?`<div class="form cp-novo"><div><label for="cp-marca">Marca <small>(opcional)</small></label><input type="text" id="cp-marca" data-cp="marca" maxlength="30" autocomplete="off" placeholder="Ex.: Sadia, Camil, Coca-Cola" value="${esc(f.marca||'')}"></div><div><label for="cp-esp">Especificação</label><input type="text" id="cp-esp" data-cp="esp" maxlength="60" placeholder="Ex.: zero, lata 350 ml, tipo 1" value="${esc(f.esp||'')}"></div>
         <div><label for="cp-cat">Categoria</label><select id="cp-cat" data-c="cpCat">${CP_CATS.map(x=>`<option ${f.cat===x?'selected':''}>${x}</option>`).join('')}</select></div>
         <div><label for="cp-un">Medido em</label><select id="cp-un" data-c="cpUn"><option value="kg" ${f.un==='kg'?'selected':''}>Quilo (kg)</option><option value="L" ${f.un==='L'?'selected':''}>Litro (L)</option><option value="un" ${f.un==='un'?'selected':''}>Unidade</option></select></div></div>`:''}`;
   const pronto=(i||(f.novo&&f.nome.trim()))&&k.qtd>0&&k.por>0&&k.v>0;
@@ -2460,7 +2463,7 @@ const A={
     if(r&&r.id){if(r.unificado)toast('Já existia “'+r.nome+'”: usei o mesmo para não duplicar.');await carregarCompras('dados');await A.cpSup({dataset:{id:r.id}})}else render();return true},
   cpSupTrocar:()=>{const f=CP().f;f.sup=null;f.supNome=''},
   cpItemOk:async()=>{const c=CP(),f=c.f,k=cpCalc();if(!f||c.enviando)return true;
-    const cap=t=>{t=t.trim();return t.charAt(0).toUpperCase()+t.slice(1)},ins=f.insumo?{id:f.insumo}:{nome:cap(f.nome),especificacao:(f.esp||'').trim(),categoria:f.cat,unidade:f.un};
+    const cap=t=>{t=t.trim();return t.charAt(0).toUpperCase()+t.slice(1)},ins=f.insumo?{id:f.insumo}:{nome:cap(f.nome)+((f.marca||'').trim()?' '+(f.marca||'').trim():''),especificacao:(f.esp||'').trim(),categoria:f.cat,unidade:f.un};
     const p={insumo:ins,embalagem:k.nomeEmb,por_embalagem:k.por,qtd:k.qtd,valor_centavos:k.v};
     if(!(k.qtd>0&&k.por>0&&k.v>0))return true;
     c.enviando=true;render();let r;
@@ -2926,6 +2929,14 @@ document.addEventListener('keydown',ev=>{
     if(pr){ev.preventDefault();A.addProd({dataset:{id:pr.id}});return render()}
     return}
 },true);
+/* Teclado do iPhone/iPad: abre espaço embaixo para a tela continuar rolando
+   e, ao buscar produto, sobe o campo para o alto, com as sugestões à vista. */
+(function(){const vv=window.visualViewport;if(!vv)return;
+  const aj=()=>{const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));document.documentElement.style.setProperty('--kb',(kb>80?kb:0)+'px')};
+  vv.addEventListener('resize',aj);vv.addEventListener('scroll',aj);})();
+document.addEventListener('focusin',ev=>{const t=ev.target;if(!t||!t.matches||!t.matches('#cp-nome,#cp-sup'))return;
+  setTimeout(()=>{try{t.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){t.scrollIntoView()}},320)});
+document.addEventListener('focusout',()=>{setTimeout(()=>{const a=document.activeElement;if((!a||!a.matches||!a.matches('input,textarea,select'))&&window.scrollY)window.scrollTo(0,0)},120)});
 document.addEventListener('submit',ev=>{const f=ev.target;if(!f||f.id!=='au-form')return;ev.preventDefault();
   const r=A[S.authTab==='criar'?'criarConta':'entrar']();if(r!==true)render()});
 document.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;{const t=ev.target;if(t&&t.id==='fd-nome'){ev.preventDefault();A.pendurar();render();return}if(t&&t.id==='etq-nome'){ev.preventDefault();A.etqSalvar();render();return}if(t&&(t.id==='av-valor'||t.id==='av-obs')){ev.preventDefault();A.avAdd();render();return}if(t&&t.dataset&&(t.dataset.pe||t.dataset.ke)){ev.preventDefault();t.dataset.pe?prodGravar([t.dataset.pe],[]):prodGravar([],[t.dataset.ke]);return}}if(ev.target.id==='ap-senha'){ev.preventDefault();const o=document.getElementById('ap-ok');if(o)o.click();return}const cx=ev.target.closest&&ev.target.closest('#login');const b=cx&&cx.querySelector('[data-enter]');if(b){ev.preventDefault();b.click()}});
