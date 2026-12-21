@@ -676,6 +676,13 @@ main{padding-bottom:calc(24px + var(--kb,0px))}
 /* ==== Etapa 31 · Celular ==== */
 .somob,.mobbar,.vcards{display:none}
 @media (max-width:759px){
+  /* Celular: quem rola é a própria página (rolagem nativa do iPhone, que não trava);
+     a barra de cima fica presa no topo e a de baixo continua fixa. */
+  html,body{height:auto;min-height:100%}
+  .app{height:auto;min-height:100vh;min-height:100dvh}
+  .work{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
+  main{flex:1 0 auto;overflow:visible;min-height:0}
+  .top{position:sticky;top:0;z-index:5}
   /* Topo em uma linha: menu, total, fechar caixa, perfil. Indicadores pequenos embaixo. */
   .top{flex-wrap:wrap;gap:8px;padding:8px 10px;min-height:0}
   .top .ib{width:42px;height:42px}
@@ -2944,7 +2951,6 @@ document.addEventListener('keydown',ev=>{
   vv.addEventListener('resize',aj);vv.addEventListener('scroll',aj);})();
 document.addEventListener('focusin',ev=>{const t=ev.target;if(!t||!t.matches||!t.matches('#cp-nome,#cp-sup'))return;
   setTimeout(()=>{try{t.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){t.scrollIntoView()}},320)});
-document.addEventListener('focusout',()=>{setTimeout(()=>{const a=document.activeElement;if((!a||!a.matches||!a.matches('input,textarea,select'))&&window.scrollY)window.scrollTo(0,0)},120)});
 document.addEventListener('submit',ev=>{const f=ev.target;if(!f||f.id!=='au-form')return;ev.preventDefault();
   const r=A[S.authTab==='criar'?'criarConta':'entrar']();if(r!==true)render()});
 document.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;{const t=ev.target;if(t&&t.id==='fd-nome'){ev.preventDefault();A.pendurar();render();return}if(t&&t.id==='etq-nome'){ev.preventDefault();A.etqSalvar();render();return}if(t&&(t.id==='av-valor'||t.id==='av-obs')){ev.preventDefault();A.avAdd();render();return}if(t&&t.dataset&&(t.dataset.pe||t.dataset.ke)){ev.preventDefault();t.dataset.pe?prodGravar([t.dataset.pe],[]):prodGravar([],[t.dataset.ke]);return}}if(ev.target.id==='ap-senha'){ev.preventDefault();const o=document.getElementById('ap-ok');if(o)o.click();return}const cx=ev.target.closest&&ev.target.closest('#login');const b=cx&&cx.querySelector('[data-enter]');if(b){ev.preventDefault();b.click()}});
