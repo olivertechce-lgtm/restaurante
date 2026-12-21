@@ -695,7 +695,9 @@ main{padding-bottom:calc(24px + var(--kb,0px))}
   .kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{padding:10px 12px}.kpi strong{font-size:19px}.kpi small{font-size:10.5px}
 
   /* Caixa: uma coluna, balanças com o teclado à direita, produtos em 2 colunas */
-  main.fixo{padding-bottom:96px}
+  main.fixo{padding-bottom:16px}
+  /* espaço no fim da tela do Caixa do tamanho da barra de baixo: os últimos itens sobem acima dela */
+  main.fixo::after{content:'';display:block;flex:0 0 calc(116px + env(safe-area-inset-bottom));min-height:calc(116px + env(safe-area-inset-bottom))}
   .folha{z-index:auto;padding:8px;border-radius:0 0 14px 14px}
   .pdv,.folha .pdv{grid-template-columns:minmax(0,1fr);gap:10px}
   .pdv .col{gap:10px}
@@ -726,7 +728,13 @@ main{padding-bottom:calc(24px + var(--kb,0px))}
   .venda .tot.g strong{font-size:30px}
   /* Barra fixa embaixo com o total */
   .mobbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:7;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(28,26,39,.18) 40%)}
-  .mobtot{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:8px 16px;border-radius:16px;
+  .mobrow{display:flex;gap:8px;align-items:stretch}
+  .mobav{all:unset;box-sizing:border-box;flex:0 0 76px;min-height:60px;border-radius:16px;background:#fff;color:var(--ink);border:2px solid var(--line);
+    display:grid;place-items:center;align-content:center;gap:2px;cursor:pointer;box-shadow:0 10px 24px -12px rgba(0,0,0,.45)}
+  .mobav span{font:800 24px/1 var(--display)}.mobav small{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em}
+  .mobav:active{background:var(--soft)}.mobav:disabled{opacity:.5;cursor:default}
+  .mobav:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  .mobtot{all:unset;box-sizing:border-box;width:100%;flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:8px 16px;border-radius:16px;
     background:var(--ink);color:#fff;cursor:pointer;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
   .mobbar.tem .mobtot{background:#1f8a4c}
   .mobtot span{display:grid;gap:2px}.mobtot small{font-size:11.5px;font-weight:700;opacity:.85;text-transform:uppercase;letter-spacing:.04em}
@@ -1675,9 +1683,9 @@ function vCaixa(){
     </section>
   </div><aside class="col contamob ${S.contaMob?'on':''}" ${S.contaMob?'role="dialog" aria-label="Conta da venda"':''}>${vendaPanel()}</aside></div></div>${f?'</div>':''}
   ${(()=>{const t=totais(),T=totalCobrar(),n=S.cart.length,cob=cobAtiva(S.cob);
-    return `<div class="mobbar ${n||S.pend?'tem':''}" role="region" aria-label="Venda atual"><button class="mobtot" data-a="contaMob" ${n||S.pend||cob?'':'disabled'}>
+    return `<div class="mobbar ${n||S.pend?'tem':''}" role="region" aria-label="Venda atual"><div class="mobrow"><button class="mobav" data-a="avAbrir" ${cob?'disabled':''} aria-label="Adicionar valor avulso"><span aria-hidden="true">+</span><small>Avulso</small></button><button class="mobtot" data-a="contaMob" ${n||S.pend||cob?'':'disabled'}>
       <span><small>${S.pend?esc(S.pend):S.abas.length>1?'Venda '+(S.abas[S.aba]||{n:1}).n:'Venda atual'} · ${n} ${n===1?'item':'itens'}</small><strong>${brl(T)}</strong></span>
-      <b>${cob?'Pagando na maquineta…':n?'Ver conta e pagar':'Toque nos produtos'}</b></button></div>`})()}`;
+      <b>${cob?'Pagando na maquineta…':n?'Ver conta e pagar':'Toque nos produtos'}</b></button></div></div>`})()}`;
 }
 function cardapioTexto(){
   const d=hoje.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});
