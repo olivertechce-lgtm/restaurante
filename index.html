@@ -609,6 +609,22 @@ html,body,body *{touch-action:pan-x pan-y}
 .cpf-op img{width:100%;height:100%;object-fit:contain}
 .cpf-op.on{border:3px solid var(--ok);box-shadow:0 0 0 3px #dff3e6}.cpf-op:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .cpf-bts{flex-wrap:wrap;gap:8px}.cpf-bts .btn{white-space:nowrap}.cpf-up{cursor:pointer}
+
+/* Compras: nomes e medidas sempre inteiros; ícone da categoria até a foto carregar */
+.cp-av{position:relative;overflow:hidden}
+.cp-av svg{width:62%;height:62%}
+.cp-av img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .2s}
+.cp-av img.ok{opacity:1}
+.cp-av-s{width:44px;height:44px;flex:0 0 44px;border-radius:11px}
+#cp-sug{max-height:min(380px,48vh)}
+.cliop.cp-sugop{align-items:flex-start;padding:9px 12px;min-height:60px}
+.cp-sugtx{flex:1;min-width:0;display:grid;gap:2px}
+.cp-sugtx b{white-space:normal;overflow:visible;text-overflow:clip;font-size:15px;line-height:1.25}
+.cp-med{display:inline-block;justify-self:start;font-weight:800;font-size:13.5px;line-height:1.2;color:var(--ink);background:#fff3c4;border-radius:6px;padding:2px 7px}
+.cp-sugtx small{max-width:none;width:auto;justify-self:start;text-align:left;white-space:normal;font-size:12px}
+.cp-sugtx{justify-items:start;text-align:left}
+.cp-ck b{white-space:normal;overflow:visible;text-overflow:clip}
+.cp-escolhido b,.cp-est header b,.cp-pcab b,.cpf header b{white-space:normal;word-break:normal;overflow-wrap:anywhere}
 .dica-app{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.dica-app>span{flex:1;min-width:220px;line-height:1.4}
 .ico-share{display:inline-grid;place-items:center;width:22px;height:22px;border:1.5px solid currentColor;border-radius:5px;font-size:12px;vertical-align:-4px}
 .au-lembra{margin:0;color:var(--muted);font-size:13px;text-align:center}
@@ -2138,18 +2154,18 @@ function cpCalc(){const f=CP().f;if(!f)return null;const por=f.outra?cpDec(f.out
 function cpPpuTxt(){const f=CP().f,k=cpCalc();if(!k)return '';
   const tot=k.base>0?'Total: '+cpQtd(k.base,f.un):'';return [tot,k.ppu?'Sai a '+brl(k.ppu)+' por '+cpUnTxt(f.un):''].filter(Boolean).join(' · ')}
 function cpSugIns(t){const qn=semAc(t).trim();if(!qn)return '';const L=((CP().dados||{}).insumos||[]).filter(i=>cpTem(i.nome+' '+i.especificacao+' '+i.categoria,qn)).slice(0,10);
-  return L.map(i=>`<button type="button" class="cliop cp-sugop" data-a="cpIns" data-id="${i.id}">${cpFoto(i.foto,i.nome,'cp-av-p')}<b>${esc(i.nome)}${i.especificacao?' · '+esc(i.especificacao):''}</b><small>${esc(i.categoria)} · ${CP_UN[i.unidade]}</small></button>`).join('')
-    +`<button type="button" class="cliop" data-a="cpInsNovo"><b>+ Produto novo: “${esc(t.trim())}”</b><small>preencha a especificação e a categoria abaixo</small></button>`}
+  return L.map(i=>`<button type="button" class="cliop cp-sugop" data-a="cpIns" data-id="${i.id}">${cpFoto(i.foto,i.nome,'cp-av-s',i.categoria)}<span class="cp-sugtx"><b>${esc(i.nome)}</b>${i.especificacao?`<span class="cp-med">${esc(i.especificacao)}</span>`:''}<small>${esc(i.categoria)} · por ${CP_UN[i.unidade]}</small></span></button>`).join('')
+    +`<button type="button" class="cliop cp-sugop" data-a="cpInsNovo"><span class="cp-sugtx"><b>+ Produto novo: “${esc(t.trim())}”</b><small>preencha a especificação e a categoria abaixo</small></span></button>`}
 function cpSugSup(t){const qn=semAc(t).trim(),L=((CP().dados||{}).supermercados||[]).filter(x=>!qn||cpTem(x.nome+' '+x.bairro+' '+x.grupo,qn)).slice(0,8);
-  return L.map(x=>`<button type="button" class="cliop" data-a="cpSup" data-id="${x.id}"><b>${esc(x.nome)}</b><small>${esc([x.bairro,x.grupo].filter(Boolean).join(' · ')||(x.compras?x.compras+' compras':''))}</small></button>`).join('')
-    +(qn&&!L.some(x=>semAc(x.nome)===qn)?`<button type="button" class="cliop" data-a="cpSupNovo"><b>+ Cadastrar “${esc(t.trim())}”</b><small>só o nome; o resto pode completar depois</small></button>`:'')
+  return L.map(x=>`<button type="button" class="cliop cp-sugop" data-a="cpSup" data-id="${x.id}"><span class="cp-sugtx"><b>${esc(x.nome)}</b><small>${esc([x.bairro,x.grupo].filter(Boolean).join(' · ')||(x.compras?x.compras+' compras':''))}</small></span></button>`).join('')
+    +(qn&&!L.some(x=>semAc(x.nome)===qn)?`<button type="button" class="cliop cp-sugop" data-a="cpSupNovo"><span class="cp-sugtx"><b>+ Cadastrar “${esc(t.trim())}”</b><small>só o nome; o resto pode completar depois</small></span></button>`:'')
     ||'<div class="empty" style="padding:10px">Digite o nome do supermercado.</div>'}
 function cpSupBox(){const f=CP().f,sp=f.sup&&((CP().dados||{}).supermercados||[]).find(x=>x.id===f.sup);
   if(sp)return `<div class="cp-escolhido"><span><small>Supermercado</small><b>${esc(sp.nome)}</b></span><button type="button" class="chip sm" data-a="cpSupTrocar">Trocar</button></div>`;
   return `<div><label for="cp-sup">Onde está comprando?</label><input type="text" id="cp-sup" data-cp="supNome" autocomplete="off" autocorrect="off" placeholder="Nome do supermercado" value="${esc(f.supNome||'')}"></div>
     <div class="clipick" id="cp-supsug" role="listbox" aria-label="Supermercados">${cpSugSup(f.supNome||'')}</div>`}
 function cpItemForm(){const c=CP(),f=c.f,i=f.insumo&&cpIns(f.insumo),k=cpCalc(),embs=cpEmbs(f);
-  const prod=i?`<div class="cp-escolhido">${cpFoto(i.foto,i.nome)}<span><small>${esc(i.categoria)} · por ${CP_UN[i.unidade]}</small><b>${esc(i.nome)}${i.especificacao?' · '+esc(i.especificacao):''}</b></span><button type="button" class="chip sm" data-a="cpInsTrocar">Trocar</button></div>
+  const prod=i?`<div class="cp-escolhido">${cpFoto(i.foto,i.nome,'',i.categoria)}<span><small>${esc(i.categoria)} · por ${CP_UN[i.unidade]}</small><b>${esc(i.nome)}${i.especificacao?' · '+esc(i.especificacao):''}</b></span><button type="button" class="chip sm" data-a="cpInsTrocar">Trocar</button></div>
       ${i.ultimo?`<small class="cp-dica">Última compra: ${i.ultimo.qtd.toLocaleString('pt-BR')} × ${esc(i.ultimo.embalagem)} por ${brl(i.ultimo.valor)}</small>`:''}`
     :`<div><label for="cp-nome">Produto</label><input type="text" id="cp-nome" data-cp="nome" autocomplete="off" autocorrect="off" placeholder="Ex.: arroz, coca-cola, carne de sol" value="${esc(f.nome||'')}"></div>
       <div class="clipick" id="cp-sug" role="listbox" aria-label="Produtos" ${f.nome&&!f.novo?'':'hidden'}>${f.novo?'':cpSugIns(f.nome||'')}</div>
@@ -2168,7 +2184,22 @@ function cpItemForm(){const c=CP(),f=c.f,i=f.insumo&&cpIns(f.insumo),k=cpCalc(),
       <div class="row"><button class="btn" id="cp-ok" data-a="cpItemOk" ${pronto&&!c.enviando?'':'disabled'}>${f.modo==='rapida'?'Lançar compra':'Pôr na lista'}</button>${f.modo==='rapida'?`<button class="btn line" data-a="cpFechar">Voltar</button>`:`<button class="btn line" data-a="cpLimpar">Limpar</button>`}</div>`:''}`}
 
 /* ---------- Fotos dos produtos (assistente) ---------- */
-const cpFoto=(foto,nome,cls)=>`<span class="cp-av ${cls||''}" aria-hidden="true">${foto?`<img src="${esc(foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:esc((nome||'?').charAt(0).toUpperCase())}</span>`;
+const CAT_ICO={
+  'Bebidas':['#e3f1fb','#1f6fa8','M9 2h6M10 2v3.2c0 .5-.2 1-.6 1.4L8.6 7.5A3 3 0 008 9.3V20a2 2 0 002 2h4a2 2 0 002-2V9.3a3 3 0 00-.6-1.8l-.8-.9A2 2 0 0114 5.2V2M8 12h8M8 17h8'],
+  'Carnes':['#fde7e4','#b23a2c','M15.5 3.5a5 5 0 00-7 7l-1.2 1.2a2 2 0 01-1.6.6 2 2 0 10-.6 3.6 2 2 0 103.6-.6 2 2 0 01.6-1.6l1.2-1.2a5 5 0 007-7 5 5 0 00-2-2z'],
+  'Hortifruti':['#e5f5e6','#2f7d3a','M12 21c-4.5 0-7-3.5-7-7.5S8 6 12 6s7 3.5 7 7.5S16.5 21 12 21zM12 6c0-2 1-3.5 3-4M12 6c-.8-1.6-2.3-2.4-4-2.5'],
+  'Mercearia':['#fbefd9','#9a5b12','M5 8h14l-1 12a2 2 0 01-2 2H8a2 2 0 01-2-2L5 8zM9 8V6a3 3 0 016 0v2M9 13h6'],
+  'Laticínios':['#eef0fb','#3f4aa8','M8 2h8M8.5 2v3L6 9v11a2 2 0 002 2h8a2 2 0 002-2V9l-2.5-4V2M6 13h12'],
+  'Temperos':['#fbe9d6','#b4541a','M8 9h8l1 11a2 2 0 01-2 2H9a2 2 0 01-2-2l1-11zM9 9V6.5A1.5 1.5 0 0110.5 5h3A1.5 1.5 0 0115 6.5V9M10.5 2.5h.01M13.5 2.5h.01M12 1.5h.01'],
+  'Padaria':['#f8ecd8','#94601b','M4 11a4 4 0 014-4h8a4 4 0 014 4v0a2 2 0 01-2 2v6a2 2 0 01-2 2H8a2 2 0 01-2-2v-6a2 2 0 01-2-2zM10 11v5M14 11v5'],
+  'Congelados':['#e2f4f8','#16708a','M12 2v20M4.5 6.5l15 11M19.5 6.5l-15 11M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5'],
+  'Descartáveis':['#f1efe9','#6b6455','M6 4h12l-1.5 16a2 2 0 01-2 2h-5a2 2 0 01-2-2L6 4zM5 4h14M7 9h10'],
+  'Limpeza':['#e8f3fd','#2563a8','M9 10h6l1 10a2 2 0 01-2 2h-4a2 2 0 01-2-2l1-10zM10 10V7h4v3M14 7V4H9l-3 2M17 4.5h2M17 7h3'],
+  'Higiene':['#f3e8fb','#7b3fa8','M12 2.5s-6 6.5-6 11a6 6 0 0012 0c0-4.5-6-11-6-11z'],
+  'Outros':['#eef0f3','#5b6573','M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5v-9zM3.5 7.5L12 12l8.5-4.5M12 12v9']};
+const cpCatIco=cat=>{const k=CAT_ICO[cat]||CAT_ICO.Outros;return `<svg viewBox="0 0 24 24" fill="none" stroke="${k[1]}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${k[2]}"/></svg>`};
+const cpFoto=(foto,nome,cls,cat)=>{const k=CAT_ICO[cat]||CAT_ICO.Outros;
+  return `<span class="cp-av ${cls||''}" style="background:${k[0]}" aria-hidden="true">${cpCatIco(cat)}${foto?`<img src="${esc(foto)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('ok')" onerror="this.remove()">`:''}</span>`};
 async function cpGet(url,ms){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||12000);
   try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)return null;return await r.json()}catch(e){return null}finally{clearTimeout(t)}}
 async function cpBuscaOFF(base,termo){const j=await cpGet(`https://${base}/cgi/search.pl?search_terms=${encodeURIComponent(termo)}&search_simple=1&action=process&json=1&page_size=10&fields=product_name,brands,image_front_small_url,image_front_url`);
@@ -2188,7 +2219,7 @@ function cpfFila(){const c=CP(),F=c.fotos;if(!F)return;const vis=F.lista.slice(0
   vis.forEach(p=>{if(F.cand[p.id]!==undefined||F.rodando>=2)return;F.cand[p.id]='buscando';F.rodando++;
     cpBuscarFotos(p).then(L=>{F.cand[p.id]=L;if(L.length&&!F.esc[p.id])F.esc[p.id]=L[0].url}).finally(()=>{F.rodando--;if(CP().fotos===F){cpfCard(p.id);cpfFila()}})})}
 function cpfCardHtml(p){const F=CP().fotos,cd=F.cand[p.id],sel=F.esc[p.id],ocup=F.salvando===p.id;
-  return `<article class="cpf" id="cpf-${p.id}"><header>${cpFoto(sel||p.foto||'',p.nome,'cp-av-g')}<span><b>${esc(p.nome)}</b><small>${esc([p.especificacao,p.categoria].filter(Boolean).join(' · '))}</small></span></header>
+  return `<article class="cpf" id="cpf-${p.id}"><header>${cpFoto(sel||p.foto||'',p.nome,'cp-av-g',p.categoria)}<span><b>${esc(p.nome)}</b><small>${esc([p.especificacao,p.categoria].filter(Boolean).join(' · '))}</small></span></header>
     ${cd==='buscando'||cd===undefined?'<p class="cp-dica cpf-busca" role="status">Procurando fotos…</p>'
       :cd.length?`<div class="cpf-opcoes" role="group" aria-label="Fotos encontradas para ${esc(p.nome)}">${cd.map((x,k)=>`<button type="button" class="cpf-op ${sel===x.url?'on':''}" data-a="cpfEsc" data-id="${p.id}" data-k="${k}" aria-pressed="${sel===x.url}" aria-label="Foto ${k+1}${x.txt?': '+esc(x.txt):''}"><img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div>`
       :'<p class="cp-dica">Não encontrei foto desse produto. Envie uma do celular ou deixe sem foto.</p>'}
@@ -2220,7 +2251,7 @@ function cpNova(){const c=CP(),d=c.dados,ab=d&&d.aberta;
   if(ab&&!c.fora){if(!c.f||c.f.modo!=='grande')cpFormNovo('grande');
     const its=ab.itens,sel=its.filter(x=>!c.desm[x.id]),tSel=sel.reduce((a,x)=>a+x.valor,0),tAll=its.reduce((a,x)=>a+x.valor,0);
     return `${cpVolta('cpSair','Voltar ao início (a lista fica guardada)')}<section class="panel cp-aberta"><div class="cp-tit"><h2>🛒 Compra no ${esc(ab.supermercado||'supermercado')}</h2><small>${its.length} ${its.length===1?'item':'itens'} · ${brl(tAll)}</small></div>
-      ${its.length?`<ul class="cp-lista">${its.map(x=>`<li><label class="cp-ck"><input type="checkbox" data-a="cpSel" data-id="${x.id}" ${c.desm[x.id]?'':'checked'} aria-label="Pagar ${esc(x.nome)}">${cpFoto((cpIns(x.insumo_id)||{}).foto,x.nome,'cp-av-p')}<span><b>${esc(x.nome)}${x.especificacao?' · '+esc(x.especificacao):''}</b><small>${Number(x.qtd).toLocaleString('pt-BR')} × ${esc(x.embalagem)} · ${brl(Math.round(x.valor/x.qtd_base))}/${CP_UN[x.unidade]}</small></span></label><strong>${brl(x.valor)}</strong><button type="button" class="chip sm" data-a="cpTirar" data-id="${x.id}" aria-label="Tirar ${esc(x.nome)} da lista">✕</button></li>`).join('')}</ul>`
+      ${its.length?`<ul class="cp-lista">${its.map(x=>`<li><label class="cp-ck"><input type="checkbox" data-a="cpSel" data-id="${x.id}" ${c.desm[x.id]?'':'checked'} aria-label="Pagar ${esc(x.nome)}">${cpFoto((cpIns(x.insumo_id)||{}).foto,x.nome,'cp-av-p',(cpIns(x.insumo_id)||{}).categoria)}<span><b>${esc(x.nome)}${x.especificacao?' · '+esc(x.especificacao):''}</b><small>${Number(x.qtd).toLocaleString('pt-BR')} × ${esc(x.embalagem)} · ${brl(Math.round(x.valor/x.qtd_base))}/${CP_UN[x.unidade]}</small></span></label><strong>${brl(x.valor)}</strong><button type="button" class="chip sm" data-a="cpTirar" data-id="${x.id}" aria-label="Tirar ${esc(x.nome)} da lista">✕</button></li>`).join('')}</ul>`
         :'<div class="empty">A lista está vazia. Adicione o primeiro produto abaixo.</div>'}
     </section>
     <section class="panel"><h2>Adicionar produto</h2>${cpItemForm()}</section>
@@ -2241,7 +2272,7 @@ function cpEstLista(){const c=CP(),qn=semAc(c.ebusca||'').trim(),ord={em_falta:0
   if(!L.length)return `<div class="empty">${c.est.length?'Nenhum produto com esse nome.':'O estoque aparece depois das primeiras compras. Com duas compras de um produto, o sistema já calcula o ritmo.'}</div>`;
   const per={semana:['por_semana','por semana'],mes:['por_mes','por mês'],ano:['por_ano','por ano']}[c.per];
   return L.map(x=>{const st=CP_ST[x.status];return `<article class="cp-est">
-    <header>${cpFoto(x.foto||(cpIns(x.id)||{}).foto,x.nome,'cp-av-p')}<b>${esc(x.nome)}${x.especificacao?' · '+esc(x.especificacao):''}</b><span class="pill ${st[1]}">${st[0]}</span></header>
+    <header>${cpFoto(x.foto||(cpIns(x.id)||{}).foto,x.nome,'cp-av-p',x.categoria)}<b>${esc(x.nome)}${x.especificacao?' · '+esc(x.especificacao):''}</b><span class="pill ${st[1]}">${st[0]}</span></header>
     ${x.nivel!==null&&x.nivel!==undefined?`<div class="cp-barra" role="img" aria-label="Estoque estimado em ${x.nivel}%"><i style="width:${Math.max(0,x.nivel)}%" class="${st[1]}"></i></div>`:''}
     <p>${x.status==='aprendendo'?`Comprado há ${Math.round(x.dias_desde)} dias (${cpQtd(x.ultima_qtd,x.unidade)}). Com mais uma compra, ou marcando “em falta”, o sistema aprende o ritmo.`
       :x.status==='em_falta'?'Marcado como em falta.':`Restam cerca de <b>${cpQtd(x.estoque,x.unidade)}</b>${x.dias_restantes!==null?` · dura uns <b>${Math.max(0,Math.round(x.dias_restantes))} ${Math.round(x.dias_restantes)===1?'dia':'dias'}</b>`:''}`}</p>
@@ -2255,7 +2286,7 @@ function cpPrecosLista(){const c=CP();if(!c.precos)return '<div class="empty">Ca
   if(!c.precos.length)return `<div class="empty">${c.busca?'Nenhum produto com esse nome.':'Os preços aparecem aqui depois das compras.'}</div>`;
   const n=c.ver==='1'?1:c.ver==='2'?2:99;
   return c.precos.map(x=>`<article class="cp-preco">
-    <div class="cp-pcab"><button type="button" class="cp-avbt" data-a="cpFotoUm" data-id="${x.id}" aria-label="Trocar a foto de ${esc(x.nome)}">${cpFoto(x.foto,x.nome)}</button><span><b>${esc(x.nome)}</b><small>${esc([x.especificacao,x.categoria].filter(Boolean).join(' · '))}</small></span>
+    <div class="cp-pcab"><button type="button" class="cp-avbt" data-a="cpFotoUm" data-id="${x.id}" aria-label="Trocar a foto de ${esc(x.nome)}">${cpFoto(x.foto,x.nome,'',x.categoria)}</button><span><b>${esc(x.nome)}</b><small>${esc([x.especificacao,x.categoria].filter(Boolean).join(' · '))}</small></span>
       <button class="chip sm ${x.em_falta?'on':''}" data-a="cpFalta" data-id="${x.id}" data-v="${x.em_falta?'0':'1'}">${x.em_falta?'Em falta ✓':'Em falta'}</button></div>
     ${x.lugares.slice(0,n).map((l,k)=>`<div class="cp-lugar"><span>${k===0&&x.lugares.length>1?'<i class="pill ok">mais barato</i> ':''}<b>${esc(l.supermercado)}</b><small>${Number(l.qtd).toLocaleString('pt-BR')} × ${esc(l.embalagem)} por ${brl(l.valor)} · ${cpDia(l.data)}</small></span>
       <strong>${brl(l.por_unidade)}<small>/${CP_UN[x.unidade]}</small></strong><button type="button" class="chip sm ${c.delConf===l.item_id?'perigo':''}" data-a="cpApagar" data-id="${l.item_id}" aria-label="Apagar esta compra">${c.delConf===l.item_id?'Apagar?':'🗑'}</button></div>`).join('')}
